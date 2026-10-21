@@ -1,5 +1,4 @@
-import type { Gender } from '@/generated/prisma/client'
-import type { PaginatedProductsResult, ProductResult, ProductWithImages } from '../domain'
+import type { Gender, PaginatedProductsResult, ProductResult, ProductWithImages } from '../domain'
 
 export interface iProductRepository {
   createUpdateProduct: (formData: FormData) => Promise<ProductResult>

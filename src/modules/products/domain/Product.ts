@@ -1,6 +1,8 @@
-import type { Gender, Size as PrismaSize } from '@/generated/prisma/client'
+export const GENDERS = ['men', 'women', 'kid', 'unisex'] as const
+export type Gender = (typeof GENDERS)[number]
 
-export type Size = PrismaSize
+export const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'] as const
+export type Size = (typeof SIZES)[number]
 
 export type PaginationOptions = {
   page?: number
@@ -20,7 +22,7 @@ export type ProductWithImages = {
   description: string
   inStock: number
   price: number
-  sizes: PrismaSize[]
+  sizes: Size[]
   slug: string
   tags: string[]
   gender: Gender
@@ -41,7 +43,7 @@ export interface Product {
   images: string[]
   inStock: number
   price: number
-  sizes: PrismaSize[]
+  sizes: Size[]
   slug: string
   tags: string[]
   title: string
@@ -54,7 +56,7 @@ export interface CartProduct {
   title: string
   price: number
   quantity: number
-  size: PrismaSize
+  size: Size
   image: string
 }
 
