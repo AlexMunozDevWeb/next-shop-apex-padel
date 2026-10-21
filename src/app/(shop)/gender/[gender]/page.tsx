@@ -1,8 +1,8 @@
 export const revalidate = 60
 
 import { getPaginatedProductWithImages } from '@/modules/products/controller/productActions'
-import { redirect } from 'next/navigation'
-import { Gender } from '@/generated/prisma/enums'
+import { notFound, redirect } from 'next/navigation'
+import { GENDERS, type Gender } from '@/modules/products/domain'
 import { Pagination } from '@/modules/shared/ui/components'
 import { ProductGrid } from '@/modules/products/ui/components'
 import { titleFont } from '@/modules/config/fonts'
@@ -21,7 +21,11 @@ export default async function CategoryIdPage({ params, searchParams }: Props) {
   const { page: pageParam } = await searchParams
   const page = pageParam ? parseInt(pageParam) : 1
 
-  const { products, currentPage, totalPages } = await getPaginatedProductWithImages({
+  if (!(GENDERS as readonly string[]).includes(gender)) {
+    notFound()
+  }
+
+  const { products, totalPages } = await getPaginatedProductWithImages({
     page,
     gender: gender as Gender,
   })
