@@ -1,17 +1,19 @@
 import { prisma } from '@/modules/shared/lib/prisma'
+import { logger } from '@/modules/shared/lib/logger'
+import { AppError } from '@/modules/shared/domain'
 import { iCountryRepository } from './iCountryRepository'
-import { buildCountries } from '../domain'
 import { GetCountryOrderBy } from '../domain'
 
 export const countryRepository: iCountryRepository = {
   getCountries: async (query: GetCountryOrderBy) => {
     try {
-      const dto = await prisma.country.findMany({
+      return await prisma.country.findMany({
         orderBy: { name: query.orderBy },
       })
-      return buildCountries(dto)
     } catch (error) {
-      throw new Error('Failed to fetch countries from database')
+      logger.withError('getCountries falló', error)
+
+      throw new AppError('INTERNAL_ERROR', 'No se pudieron obtener los países', { cause: error })
     }
   },
 }
