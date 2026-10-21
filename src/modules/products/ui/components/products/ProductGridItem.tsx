@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { Product } from '@/modules/products/domain'
+import { Product, resolveImageUrl } from '@/modules/products/domain'
 import { titleFont } from '@/modules/config/fonts'
 import { IoCartOutline } from 'react-icons/io5'
 
@@ -34,7 +34,7 @@ export const ProductGridItem = ({ product }: Props) => {
           className="block h-full w-full"
         >
           <Image
-            src={`/products/${displayImage}`}
+            src={resolveImageUrl(displayImage)}
             alt={product.title}
             className="h-full w-full object-contain object-center transition-transform duration-500 group-hover:scale-110"
             width={500}

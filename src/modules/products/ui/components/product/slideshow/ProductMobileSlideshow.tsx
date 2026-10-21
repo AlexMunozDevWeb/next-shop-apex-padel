@@ -10,6 +10,7 @@ import 'swiper/css/free-mode'
 import 'swiper/css/pagination'
 
 import './slideshow.css'
+import { resolveImageUrl } from '@/modules/products/domain'
 
 interface Props {
   images: string[]
@@ -37,7 +38,7 @@ export const ProductMobileSlideshow = ({ images, title, className }: Props) => {
             <Image
               width={600}
               height={500}
-              src={`/products/${image}`}
+              src={resolveImageUrl(image)}
               alt={title}
               className="object-fill"
             />

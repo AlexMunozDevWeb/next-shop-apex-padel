@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from 'react'
 import Image from 'next/image'
 import { useCartStore } from '@/modules/store'
+import { resolveImageUrl } from '@/modules/products/domain'
 import { currencyFormat } from '@/modules/shared/ui/utils'
 import { titleFont } from '@/modules/config/fonts'
 
@@ -36,7 +37,7 @@ export const ProductsInCart = () => {
         >
           <div className="bg-surface-highest h-20 w-20 flex-shrink-0 overflow-hidden rounded-lg">
             <Image
-              src={`/products/${product.image}`}
+              src={resolveImageUrl(product.image)}
               width={80}
               height={80}
               alt={product.title}

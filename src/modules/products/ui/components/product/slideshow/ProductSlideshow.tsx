@@ -13,6 +13,7 @@ import 'swiper/css/thumbs'
 
 import './slideshow.css'
 import Image from 'next/image'
+import { resolveImageUrl } from '@/modules/products/domain'
 
 interface Props {
   images: string[]
@@ -48,7 +49,7 @@ export const ProductSlideshow = ({ images, title, className }: Props) => {
             <Image
               width={1024}
               height={800}
-              src={`/products/${image}`}
+              src={resolveImageUrl(image)}
               alt={title}
               className="rounded-lg object-fill"
             />
@@ -70,7 +71,7 @@ export const ProductSlideshow = ({ images, title, className }: Props) => {
             <Image
               width={300}
               height={300}
-              src={`/products/${image}`}
+              src={resolveImageUrl(image)}
               alt={title}
               className="rounded-lg object-fill"
             />

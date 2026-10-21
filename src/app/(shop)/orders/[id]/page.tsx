@@ -5,6 +5,7 @@ import { getOrderById } from '@/modules/order/controller/orderActions'
 import { currencyFormat } from '@/modules/shared/ui/utils'
 import { PayPalButton } from '@/modules/payments/ui/components/PayPalButton'
 import { OrderStatus } from '@/modules/order/ui/components/OrderStatus'
+import { resolveImageUrl } from '@/modules/products/domain'
 import { titleFont } from '@/modules/config/fonts'
 import { IoLocationOutline, IoLockClosedOutline } from 'react-icons/io5'
 
@@ -47,7 +48,7 @@ export default async function OrderIdPage({ params }: Props) {
                 {item.product.ProductImage[0]?.url ? (
                   <div className="bg-surface-highest h-20 w-20 flex-shrink-0 overflow-hidden rounded-lg">
                     <Image
-                      src={`/products/${item.product.ProductImage[0].url}`}
+                      src={resolveImageUrl(item.product.ProductImage[0].url)}
                       width={80}
                       height={80}
                       alt={item.product.title}

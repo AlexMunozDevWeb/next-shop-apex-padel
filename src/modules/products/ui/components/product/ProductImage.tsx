@@ -1,4 +1,5 @@
 import Image from 'next/image'
+import { resolveImageUrl } from '@/modules/products/domain'
 
 interface Props {
   src?: string
@@ -10,15 +11,9 @@ interface Props {
 }
 
 export const ProductImage = ({ src, alt, className, style, width, height }: Props) => {
-  const localSrc = src
-    ? src.startsWith('http') // https://urlcompletodelaimagen.jpg
-      ? src
-      : `/products/${src}`
-    : '/imgs/placeholder.jpg'
-
   return (
     <Image
-      src={localSrc}
+      src={resolveImageUrl(src)}
       width={width}
       height={height}
       alt={alt}

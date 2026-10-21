@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { IoTrashOutline } from 'react-icons/io5'
 import { useCartStore } from '@/modules/store'
 import { QuantitySelector } from '@/modules/products/ui/components'
+import { resolveImageUrl } from '@/modules/products/domain'
 import { currencyFormat } from '@/modules/shared/ui/utils'
 import { titleFont } from '@/modules/config/fonts'
 
@@ -42,7 +43,7 @@ export const ProductsInCart = () => {
           <div className="flex items-center space-x-4">
             <div className="bg-surface-highest relative h-24 w-24 flex-shrink-0 overflow-hidden rounded-lg">
               <Image
-                src={`/products/${product.image}`}
+                src={resolveImageUrl(product.image)}
                 width={100}
                 height={100}
                 alt={product.title}
