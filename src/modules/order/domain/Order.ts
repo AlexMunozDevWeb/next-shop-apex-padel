@@ -1,5 +1,5 @@
 import type { Size } from '@/modules/products/domain'
-import type { Address } from '@/modules/address/domain'
+import { AppError } from '@/modules/shared/domain'
 
 export type ProductToOrder = {
   productId: string
@@ -86,7 +86,7 @@ export const calculateOrderTotals = (
     (totals, item) => {
       const product = products.find((p) => p.id === item.productId)
 
-      if (!product) throw new Error(`${item.productId} no existe - 500`)
+      if (!product) throw new AppError('NOT_FOUND', `${item.productId} no existe`)
 
       const subTotal = product.price * item.quantity
 

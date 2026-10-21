@@ -1,6 +1,6 @@
 import { prisma } from '@/modules/shared/lib/prisma'
-import type { Address } from '@/modules/address/domain'
-import type { ProductToOrder } from '../domain'
+import { logger } from '@/modules/shared/lib/logger'
+import { AppError } from '@/modules/shared/domain'
 import { calculateOrderTotals, countItemsInOrder } from '../domain'
 import { iOrderRepository } from './iOrderRepository'
 
@@ -21,7 +21,7 @@ export const orderRepository: iOrderRepository = {
             .reduce((acc, item) => item.quantity + acc, 0)
 
           if (productQuantity === 0) {
-            throw new Error(`${product.id} no tiene cantidad definida`)
+            throw new AppError('VALIDATION_ERROR', `${product.id} no tiene cantidad definida`)
           }
 
           return tx.product.update({
@@ -34,7 +34,7 @@ export const orderRepository: iOrderRepository = {
 
         updatedProducts.forEach((product) => {
           if (product.inStock < 0) {
-            throw new Error(`${product.title} no tiene inventario suficiente`)
+            throw new AppError('CONFLICT', `${product.title} no tiene inventario suficiente`)
           }
         })
 
@@ -77,17 +77,22 @@ export const orderRepository: iOrderRepository = {
 
       return { ok: true, order: prismaTx.order, prismaTx }
     } catch (error) {
+      logger.withError('placeOrder falló', error, { userId })
+
       return {
         ok: false,
-        message: error instanceof Error ? error.message : 'Ocurrió un error inesperado',
+        message: error instanceof AppError ? error.message : 'Ocurrió un error inesperado al crear el pedido',
       }
     }
   },
 
-  getOrderById: async (id) => {
+  getOrderById: async (id, scope) => {
     try {
-      const order = await prisma.order.findUnique({
-        where: { id },
+      const order = await prisma.order.findFirst({
+        where: {
+          id,
+          ...(scope?.userId ? { userId: scope.userId } : {}),
+        },
         include: {
           OrderAddress: true,
           OrderItem: {
@@ -107,34 +112,51 @@ export const orderRepository: iOrderRepository = {
         },
       })
 
-      if (!order) throw new Error(`${id} no existe`)
+      if (!order) {
+        logger.warn('No se encontró el pedido solicitado', { id, scopedUserId: scope?.userId })
+
+        return { ok: false, message: 'No existe el pedido.' }
+      }
 
       return { ok: true, order }
     } catch (error) {
-      console.log(error)
-      return { ok: false, message: 'No existe el pedido.' }
+      logger.withError('getOrderById falló', error, { id })
+
+      return { ok: false, message: 'No se pudo obtener el pedido.' }
     }
   },
 
   getOrdersByUser: async (userId) => {
-    const orders = await prisma.order.findMany({
-      where: { userId },
-      include: {
-        OrderAddress: { select: { firstName: true, lastName: true } },
-      },
-    })
+    try {
+      const orders = await prisma.order.findMany({
+        where: { userId },
+        include: {
+          OrderAddress: { select: { firstName: true, lastName: true } },
+        },
+      })
 
-    return { ok: true, orders }
+      return { ok: true, orders }
+    } catch (error) {
+      logger.withError('getOrdersByUser falló', error, { userId })
+
+      return { ok: false, message: 'No se pudieron obtener los pedidos.' }
+    }
   },
 
   getPaginatedOrders: async () => {
-    const orders = await prisma.order.findMany({
-      orderBy: { createdAt: 'desc' },
-      include: {
-        OrderAddress: { select: { firstName: true, lastName: true } },
-      },
-    })
+    try {
+      const orders = await prisma.order.findMany({
+        orderBy: { createdAt: 'desc' },
+        include: {
+          OrderAddress: { select: { firstName: true, lastName: true } },
+        },
+      })
 
-    return { ok: true, orders }
+      return { ok: true, orders }
+    } catch (error) {
+      logger.withError('getPaginatedOrders falló', error)
+
+      return { ok: false, message: 'No se pudieron obtener los pedidos.' }
+    }
   },
 }
