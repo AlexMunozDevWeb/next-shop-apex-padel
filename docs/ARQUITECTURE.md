@@ -424,7 +424,6 @@ Descrito en detalle en la Documentación Técnica §11–§12. El `transactionId
 
 ## 16. Deuda técnica y riesgos
 
-- **Redirección inconsistente:** `(shop)/admin/layout.tsx` redirige a `/login` (inexistente); debería ser `/auth/login`.
 - **Uso de etiqueta `<img>` de `next/image`:** las imágenes de producto/subida mezclan rutas relativas de `public` con URLs absolutas de Cloudinary; requiere disciplina en `ProductImage`.
 - **Cloudinary en tiempo de build/URLs:** `generateMetadata` asume `images[1]` y prefijo `/products/`; conviene validar para URL absolutas.
 - **Acceso a Prisma fuera de repositorios:** en `auth.config.ts` y `seed` (aceptado, pero a documentar).

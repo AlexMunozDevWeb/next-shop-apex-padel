@@ -510,7 +510,6 @@ Notas:
 - **Validación en dos niveles:** el esquema Zod del controller valida los datos entrantes (p. ej. `productSchema`) antes de delegar en infraestructura.
 - **Imágenes de pedido:** el seed referencia imágenes en `public/products`; las imágenes subidas por el admin viven en Cloudinary (URLs absolutas). Ambos casos se resuelven en `ProductImage`.
 - **`generateMetadata`** de producto usa `product.images[1]` para Open Graph; con imágenes de Cloudinary se espera URL absoluta.
-- **Redirecciones de guard:** el layout de admin redirige a `/login` (ruta inexistente en este proyecto), mientras que el de checkout usa `/auth/login?redirectTo=...`. Conviene unificar a `/auth/login` si se desea consistencia.
 - **`TODO` pendiente:** documentar Prisma y migraciones en GitBook (comentario en `schema.prisma`).
 
 ---
