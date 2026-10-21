@@ -1,4 +1,5 @@
 import { prisma } from '@/modules/shared/lib/prisma'
+import { logger } from '@/modules/shared/lib/logger'
 import { iAddressRepository } from './iAddressRepository'
 import { Address } from '../domain'
 
@@ -10,6 +11,8 @@ export const addressRepository: iAddressRepository = {
       })
       return { ok: 'ok' }
     } catch (error) {
+      logger.withError('deleteUserAddress falló', error, { userId })
+
       return {
         ok: false,
         message: 'Error al eliminar la dirección',
@@ -32,6 +35,8 @@ export const addressRepository: iAddressRepository = {
         country: countryId,
       }
     } catch (error) {
+      logger.withError('getUserAddress falló', error, { userId })
+
       return null
     }
   },
@@ -49,7 +54,8 @@ export const addressRepository: iAddressRepository = {
         },
       }
     } catch (error) {
-      console.log(error)
+      logger.withError('setUserAddress falló', error, { userId })
+
       return {
         ok: false,
         message: 'No se pudo guardar la dirección',
@@ -59,36 +65,30 @@ export const addressRepository: iAddressRepository = {
 }
 
 const createOrReplaceAddress = async (address: Address, userId: string) => {
-  try {
-    const storedAddress = await prisma.userAddress.findUnique({
-      where: { userId },
-    })
+  const storedAddress = await prisma.userAddress.findUnique({
+    where: { userId },
+  })
 
-    const addressToSave = {
-      userId,
-      firstName: address.firstName,
-      lastName: address.lastName,
-      address: address.address,
-      address2: address.address2,
-      countryId: address.country,
-      phone: address.phone,
-      postalCode: address.postalCode,
-      city: address.city,
-    }
+  const addressToSave = {
+    userId,
+    firstName: address.firstName,
+    lastName: address.lastName,
+    address: address.address,
+    address2: address.address2,
+    countryId: address.country,
+    phone: address.phone,
+    postalCode: address.postalCode,
+    city: address.city,
+  }
 
-    if (!storedAddress) {
-      const newAddress = await prisma.userAddress.create({
-        data: addressToSave,
-      })
-      return newAddress
-    }
-    const updatedAddress = await prisma.userAddress.update({
-      where: { userId },
+  if (!storedAddress) {
+    return prisma.userAddress.create({
       data: addressToSave,
     })
-    return updatedAddress
-  } catch (error) {
-    console.log(error)
-    throw new Error('No se pudo guardar la dirección')
   }
+
+  return prisma.userAddress.update({
+    where: { userId },
+    data: addressToSave,
+  })
 }

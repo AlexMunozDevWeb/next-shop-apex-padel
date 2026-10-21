@@ -1,5 +1,6 @@
 import { initialData } from './seed'
 import { prisma } from '../shared/lib/prisma'
+import { logger } from '../shared/lib/logger'
 import { countries } from './seed-countries'
 
 async function main() {
@@ -64,7 +65,7 @@ async function main() {
     })
   }
 
-  console.log('Seed ejecutado correctamente')
+  logger.info('Seed ejecutado correctamente')
 }
 
 ;(() => {
@@ -72,7 +73,7 @@ async function main() {
 
   main()
     .catch((e) => {
-      console.error(e)
+      logger.withError('Seed falló', e)
       process.exit(1)
     })
     .finally(async () => {

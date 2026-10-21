@@ -1,4 +1,5 @@
 import { prisma } from '@/modules/shared/lib/prisma'
+import { logger } from '@/modules/shared/lib/logger'
 import { PayPalOrderStatusResponse } from '@/modules/payments/domain'
 import { iPaymentRepository } from './iPaymentRepository'
 
@@ -16,7 +17,7 @@ export const paymentRepository: iPaymentRepository = {
 
       return { ok: true }
     } catch (error) {
-      console.log(error)
+      logger.withError('setTransactionId falló', error, { orderId, transactionId })
       return { ok: false, message: 'No se pudo actualizar el id de la transacción' }
     }
   },
@@ -49,7 +50,7 @@ export const paymentRepository: iPaymentRepository = {
 
       return { ok: true }
     } catch (error) {
-      console.log(error)
+      logger.withError('paypalCheckPayment falló al marcar el pedido como pagado', error, { orderId })
       return { ok: false, message: '500 - El pago no se pudo realizar' }
     }
   },
@@ -82,7 +83,7 @@ const getPayPalBearerToken = async (): Promise<string | null> => {
     }).then((r) => r.json())
     return result.access_token
   } catch (error) {
-    console.log(error)
+    logger.withError('getPayPalBearerToken falló', error)
     return null
   }
 }
@@ -109,7 +110,7 @@ const verifyPayPalPayment = async (
 
     return resp
   } catch (error) {
-    console.log(error)
+    logger.withError('verifyPayPalPayment falló', error, { paypalTransactionId })
     return null
   }
 }
