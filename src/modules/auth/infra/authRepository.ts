@@ -1,5 +1,6 @@
-import { signIn, signOut } from '@/auth.config'
+import { signIn, signOut } from '@/auth'
 import { prisma } from '@/modules/shared/lib/prisma'
+import { logger } from '@/modules/shared/lib/logger'
 import { AuthError } from 'next-auth'
 import bcryptjs from 'bcryptjs'
 import { iAuthRepository } from './iAuthRepository'
@@ -10,6 +11,7 @@ export const authRepository: iAuthRepository = {
       await signIn('credentials', { email, password })
       return { ok: true }
     } catch (error) {
+      logger.withError('login falló', error, { email })
       return { ok: false, message: 'No se pudo iniciar sesión' }
     }
   },
@@ -27,6 +29,9 @@ export const authRepository: iAuthRepository = {
             return 'Unknown error'
         }
       }
+
+      logger.withError('authenticate falló con un error inesperado', error)
+
       throw error
     }
   },
@@ -51,7 +56,7 @@ export const authRepository: iAuthRepository = {
       })
       return { ok: true, user, message: 'Usuario creado' }
     } catch (error) {
-      console.log(error)
+      logger.withError('registerUser falló', error, { email })
       return { ok: false, message: 'No se pudo crear el usuario' }
     }
   },

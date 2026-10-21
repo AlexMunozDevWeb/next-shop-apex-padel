@@ -1,4 +1,4 @@
-import { auth } from '@/auth.config'
+import { auth } from '@/auth'
 import { Title } from '@/modules/shared/ui/components'
 import { redirect } from 'next/navigation'
 import { titleFont } from '@/modules/config/fonts'
@@ -12,7 +12,7 @@ export default async function ProfilePage() {
     redirect('/auth/login')
   }
 
-  const { name, email, role, image } = session.user
+  const { name, email, role } = session.user
 
   return (
     <div className="space-y-8 pb-16">

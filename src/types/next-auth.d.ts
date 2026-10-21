@@ -1,5 +1,9 @@
 import { DefaultSession } from 'next-auth'
-import { JWT } from 'next-auth/jwt'
+// El import es obligatorio: sin él TypeScript no resuelve la augmentation de
+// 'next-auth/jwt' y la marca como "Invalid module name in augmentation".
+import type { JWT } from 'next-auth/jwt'
+
+export type AuthJwt = JWT
 
 declare module 'next-auth' {
   interface Session {
