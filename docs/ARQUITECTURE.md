@@ -21,7 +21,7 @@
 13. [Flujos principales](#13-flujos-principales)
 14. [Decisiones de diseño y trade-offs](#14-decisiones-de-diseño-y-trade-offs)
 15. [Guía para extender el proyecto](#15-guía-para-extender-el-proyecto)
-16. [Deuda técnica y riesgos](#16-deuda-técnica-y-riesgos)
+16. [Riesgos y limitaciones](#16-riesgos-y-limitaciones)
 
 ---
 
@@ -98,7 +98,7 @@ modules/<dominio>/
 
 - **Puertos** (`iXRepository`): contratos definidos en `infra` (o `domain`, según el módulo) junto al consumo que los da sentido.
 - **Implementaciones** (`xRepository`): en `infra`, específicas del motor técnico (Prisma, PayPal, Cloudinary).
-- **DTOs:** en `infra/dto` cuando describen la forma de los datos de infraestructura (p. ej. `CategoryDto`, `CountryDto`); el dominio expone _builders_ (`buildCategory`, `buildCountries`) que transforman DTO → dominio.
+- **DTOs:** en `infra/dto` cuando la forma del ORM difiere de la forma pública del dominio (p. ej. `ProductDto` + `productMapper.ts`). Si el repositorio puede devolver directamente la forma del dominio, se devuelve directamente y no se crea un DTO intermedio.
 - **Interfaces de controller** (`iXController`): junto al controller que las implementa; compartidas cuando aplica.
 
 ---
@@ -118,6 +118,13 @@ modules/<dominio>/
 - **Puerto:** `iOrderRepository` en `order/infra/iOrderRepository.ts`.
 - **Adaptador:** `orderRepository` (Prisma, con transacción) en `order/infra/orderRepository.ts`.
 - **Adaptador de entrada:** `serverOrderController` + `orderActions` en `order/controller/`.
+
+### Errores y logging
+
+- El dominio lanza **`AppError`** (`shared/domain/errors.ts`) con un código de `ErrorCode` (`NOT_FOUND`, `VALIDATION_ERROR`, `CONFLICT`, `FORBIDDEN`, `INTERNAL_ERROR`…). Cada código tiene asociado su estado HTTP.
+- Los adaptadores capturan la excepción, la registran y la traducen a un resultado `{ ok: false, message }` para la capa de presentación.
+- **`logger`** (`shared/lib/logger.ts`) centraliza los logs: niveles (`debug`, `info`, `warn`, `error`), redacción de claves sensibles (`password`, `token`, `secret`, …), formato JSON en producción y salida legible en desarrollo.
+- Todo `catch` registra el error original con `logger.withError` junto al contexto de la operación (id, slug, `userId`…).
 
 ---
 
@@ -147,7 +154,9 @@ next-shop-apex-padel/
 │   │   ├── shared/              # Prisma client, componentes y utils comunes
 │   │   ├── store/               # Estado global (Zustand)
 │   │   └── user/
-│   ├── auth.config.ts           # Configuración de NextAuth
+│   ├── auth.config.ts           # Configuración de NextAuth compartida (la carga el proxy)
+│   ├── auth.ts                  # Instancia de NextAuth del runtime de Node (provider credentials)
+│   ├── types/                   # Ampliaciones de tipos (next-auth.d.ts)
 │   └── proxy.ts                 # Middleware de NextAuth (proxy)
 ├── docs/                        # Documentación
 ├── docker-compose.yml           # PostgreSQL local
@@ -159,20 +168,20 @@ next-shop-apex-padel/
 
 ### Módulos existentes
 
-| Módulo     | Rol                                                                 |
-| ---------- | ------------------------------------------------------------------- |
-| `products` | Catálogo, paginación, CRUD, imágenes (Cloudinary)                   |
-| `category` | Categorías de producto (puerto + adaptador, patrón con DTO/builder) |
-| `country`  | Países para direcciones (puerto + adaptador, DTO/builder)           |
-| `order`    | Pedidos: creación transaccional, totales, listado y detalle         |
-| `payments` | Integración con PayPal (orden, captura y verificación)              |
-| `address`  | Dirección por defecto del usuario (persistencia y store cliente)    |
-| `auth`     | Login, logout y registro (wrapper sobre NextAuth)                   |
-| `user`     | Usuarios y gestión de roles                                         |
-| `store`    | Estado global (cart, address, ui) — capa de presentación            |
-| `shared`   | Cliente Prisma, componentes UI base y utilidades comunes            |
-| `config`   | Fuentes (Manrope/Inter)                                             |
-| `seed`     | Datos iniciales para desarrollo                                     |
+| Módulo     | Rol                                                                  |
+| ---------- | -------------------------------------------------------------------- |
+| `products` | Catálogo, paginación, CRUD, imágenes (Cloudinary)                    |
+| `category` | Categorías de producto (puerto + adaptador)                          |
+| `country`  | Países para direcciones (puerto + adaptador)                         |
+| `order`    | Pedidos: creación transaccional, totales, listado y detalle          |
+| `payments` | Integración con PayPal (orden, captura y verificación)               |
+| `address`  | Dirección por defecto del usuario (persistencia y store cliente)     |
+| `auth`     | Login, logout y registro (wrapper sobre NextAuth)                    |
+| `user`     | Usuarios, roles y proveedor de sesión                                |
+| `store`    | Estado global (cart, address, ui) — capa de presentación             |
+| `shared`   | Logger, errores de dominio, cliente Prisma, componentes y utilidades |
+| `config`   | Fuentes (Manrope/Inter)                                              |
+| `seed`     | Datos iniciales para desarrollo                                      |
 
 ---
 
@@ -183,14 +192,17 @@ Ejemplo canónico (`products`), representativo del patrón común:
 ```
 products/
 ├── domain/
-│   ├── Product.ts              # Tipos: Product, CartProduct, ProductWithImages, PaginationOptions…
+│   ├── Product.ts              # Tipos: Product, ProductWithImages, Gender, Size (sin Prisma)
+│   ├── imageUrl.ts             # resolveImageUrl(): única fuente de verdad de rutas de imagen
 │   └── index.ts                # Barrel
 ├── infra/
+│   ├── dto/                    # DTOs de ORM (ProductDto) y su mapper
 │   ├── iProductRepository.ts   # PUERTO (contrato)
 │   ├── productRepository.ts    # ADAPTADOR (Prisma + Cloudinary)
 │   └── index.ts
 ├── controller/
-│   ├── serverProductController.ts  # Interfaz + factory + validación Zod + revalidatePath
+│   ├── productController.ts    # Controller puro (puerto + SessionProvider inyectados)
+│   ├── serverProductController.ts  # Composition root + validación Zod + revalidatePath
 │   ├── productActions.ts           # Server Actions ('use server')
 │   └── index.ts
 └── ui/
@@ -205,29 +217,50 @@ products/
 Los controllers se construyen mediante una **factoría que recibe el puerto** y devuelven una implementación del contrato:
 
 ```ts
-const ProductController = (repo: iProductRepository): iProductController => ({ ... })
+const ProductController = (repo: iProductRepository, getSession: SessionProvider): iProductController => ({ ... })
 
 export const serverProductController = (): iProductController => {
-  return ProductController(productRepository)
+  return ProductController(productRepository, nextAuthSessionProvider)
 }
 ```
 
 Esto desacopla el controller de la implementación concreta y facilita el testing (basta inyectar un repositorio falso). El mismo patrón aparece en `AddressController`, `ServerCountryController`, `categoryController`, `OrderController`, `PaymentController`, `AuthController` y `UserController`.
 
+### Inyección de la sesión (`SessionProvider`)
+
+Los controllers que dependen de la identidad del usuario no llaman a `auth()` directamente: reciben un `SessionProvider` (puerto del módulo `user`) que se resuelve en el composition root.
+
+```ts
+// controller/orderController.ts — controller puro, testeable
+export const OrderController = (repo: iOrderRepository, getSession: SessionProvider): iOrderController => ({ ... })
+
+// controller/serverOrderController.ts — composition root
+export const serverOrderController = (): iOrderController => {
+  return OrderController(orderRepository, nextAuthSessionProvider)
+}
+```
+
+Ventajas:
+
+- Los guards de rol y de pertenencia se prueban inyectando un proveedor falso, sin mockear NextAuth.
+- El módulo de negocio no depende de la librería de autenticación; solo del puerto `SessionProvider`.
+
 ---
 
 ## 7. Puertos y adaptadores
 
-| Dominio  | Puerto (contrato)     | Adaptador(es)        | Tecnología             |
-| -------- | --------------------- | -------------------- | ---------------------- |
-| products | `iProductRepository`  | `productRepository`  | Prisma + Cloudinary    |
-| order    | `iOrderRepository`    | `orderRepository`    | Prisma (transacciones) |
-| payments | `iPaymentRepository`  | `paymentRepository`  | Prisma + REST PayPal   |
-| address  | `iAddressRepository`  | `addressRepository`  | Prisma                 |
-| country  | `iCountryRepository`  | `countryRepository`  | Prisma + builder       |
-| category | `iCategoryRepository` | `categoryRepository` | Prisma + builder       |
-| user     | `iUserRepository`     | `userRepository`     | Prisma                 |
-| auth     | `iAuthRepository`     | `authRepository`     | NextAuth + bcryptjs    |
+| Dominio  | Puerto (contrato)        | Adaptador(es)             | Tecnología             |
+| -------- | ------------------------ | ------------------------- | ---------------------- |
+| products | `iProductRepository`     | `productRepository`       | Prisma + Cloudinary    |
+| order    | `iOrderRepository`       | `orderRepository`         | Prisma (transacciones) |
+| payments | `iPaymentRepository`     | `paymentRepository`       | Prisma + REST PayPal   |
+| address  | `iAddressRepository`     | `addressRepository`       | Prisma                 |
+| country  | `iCountryRepository`     | `countryRepository`       | Prisma                 |
+| category | `iCategoryRepository`    | `categoryRepository`      | Prisma                 |
+| user     | `iUserRepository`        | `userRepository`          | Prisma                 |
+| auth     | `iAuthRepository`        | `authRepository`          | NextAuth + bcryptjs    |
+| auth     | `iCredentialsRepository` | `credentialsRepository`   | Prisma + bcryptjs      |
+| user     | `SessionProvider`        | `nextAuthSessionProvider` | NextAuth               |
 
 ### Convención de nombres
 
@@ -250,16 +283,17 @@ export const createUpdateProduct = async (formData: FormData) => serverProductCo
 
 Responsabilidades típicas del controller server-side:
 
-1. **Autenticación/autorización** con `auth()` (p. ej. verificar admin o que el usuario sea dueño de la orden).
+1. **Autenticación/autorización** con el `SessionProvider` inyectado (p. ej. verificar admin o que el usuario sea dueño de la orden).
 2. **Validación** de entrada (Zod en `createUpdateProduct`).
 3. **Delegación** al repositorio.
 4. **Invalidación de caché** con `revalidatePath(...)` tras mutaciones.
 
 Ejemplos de guards observados:
 
-- `serverOrderController.getOrderById`: impide que un usuario no-admin acceda al pedido de otro.
-- `serverUserController`: exige `canManageUsers(session?.user.role)`.
-- `serverPaymentController`: `revalidatePath` tras verificar el pago.
+- `OrderController.getOrderById`: un usuario no-admin solo puede leer sus pedidos; el filtro por `userId` se aplica **en la consulta** (el repositorio recibe el alcance), no solo en la UI.
+- `UserController`: exige `canManageUsers(session?.user.role)`.
+- `ProductController`: `createUpdateProduct` y `deleteProductImage` exigen rol `admin`.
+- `PaymentController`: `revalidatePath` tras verificar el pago.
 
 ---
 
@@ -322,7 +356,7 @@ Consideraciones de diseño:
 | Cloudinary  | `products/infra/productRepository.ts`         | `CLOUDINARY_URL`                                      |
 | PayPal REST | `payments/infra/paymentRepository.ts`         | `NEXT_PUBLIC_PAYPAL_CLIENT_ID`, `PAYPAL_SECRET`, URLs |
 | PayPal JS   | `payments/ui/providers/Provider.tsx`          | `NEXT_PUBLIC_PAYPAL_CLIENT_ID`                        |
-| NextAuth    | `auth.config.ts`, `proxy.ts`                  | `AUTH_SECRET`                                         |
+| NextAuth    | `auth.config.ts` (proxy), `auth.ts` (runtime) | `AUTH_SECRET`                                         |
 
 Todas las integraciones están **aisladas en `infra`**, de modo que el dominio y la UI no conocen los SDK ni las APIs concretas.
 
@@ -332,11 +366,16 @@ Todas las integraciones están **aisladas en `infra`**, de modo que el dominio y
 
 - El **esquema Prisma** es la definición autoritativa del modelo (ver Documentación Técnica §7).
 - El **cliente Prisma** es un singleton en `shared/lib/prisma.ts`, construido con el adaptador `PrismaPg`.
-- El **acceso a datos** se encapsula siempre en los repositorios de cada módulo; ninguna página consulta Prisma directamente **excepto** `auth.config.ts` (búsqueda de usuario en `authorize`) y el módulo de seed. Esto es una concesión práctica por tratarse de infraestructura transversal.
+- El **acceso a datos** se encapsula siempre en los repositorios de cada módulo; ninguna página consulta Prisma directamente. La única excepción es el módulo de **seed**, que es un script de mantenimiento.
+- El **dominio no conoce Prisma**: los enums y tipos que el dominio necesita (`Gender`, `Size`) se declaran en `products/domain/Product.ts` y se traducen en la capa de infraestructura (`products/infra/dto`, `products/infra/productMapper.ts`).
+- NextAuth se organiza en dos piezas: `auth.config.ts` (configuración compartida, cargada también por el proxy) y `auth.ts` (instancia del runtime de Node con el provider `credentials`), que delega la consulta en `auth/infra/credentialsRepository.ts`.
 
 ### Transacciones
 
-Solo el flujo crítico de creación de pedido usa `prisma.$transaction`: descontar stock, crear `Order`, `OrderItem` y `OrderAddress` de forma atómica, revirtiendo ante cualquier error (p. ej. stock insuficiente).
+Dos flujos usan `prisma.$transaction`:
+
+- **Pedido:** descontar stock, crear `Order`, `OrderItem` y `OrderAddress` de forma atómica, revirtiendo ante cualquier error (p. ej. stock insuficiente).
+- **Producto:** alta/edición del producto junto con la creación de sus imágenes; si alguna subida a Cloudinary falla, la transacción se revierte.
 
 ---
 
@@ -362,8 +401,10 @@ flowchart LR
     SA --> AC["serverAuthController"]
     AC --> AR["authRepository"]
     AR --> NEXTAUTH["signIn('credentials')"]
-    NEXTAUTH --> AUTHORIZE["authorize(): Prisma + bcrypt"]
+    NEXTAUTH --> AUTHORIZE["authorize(): credentialsRepository + bcrypt"]
 ```
+
+El runtime de Node usa `src/auth.ts`, que instancia NextAuth con el provider `credentials`; el proxy (`src/proxy.ts`) carga `src/auth.config.ts`, que contiene únicamente la configuración compartida. El tipo de sesión y del token se amplía en `src/types/next-auth.d.ts`.
 
 ### 13.3 Alta/edición de producto (admin)
 
@@ -380,17 +421,19 @@ Descrito en detalle en la Documentación Técnica §11–§12. El `transactionId
 
 ## 14. Decisiones de diseño y trade-offs
 
-| Decisión                                         | Motivo                                           | Trade-off / Nota                                    |
-| ------------------------------------------------ | ------------------------------------------------ | --------------------------------------------------- |
-| Hexagonal sin capa de aplicación explícita       | Simplicidad; la orquestación cabe en controllers | Los controllers hacen guard + delegación + caché    |
-| Puertos en `infra` en vez de `domain` (algunos)  | Cohesión con el adaptador que los implementa     | Menor pureza académica, mayor pragmatismo           |
-| DTO + builder en country/category                | Aislar la forma del ORM del dominio              | No todos los módulos lo usan (inconsistencia menor) |
-| NextAuth con JWT (sin adaptador de sesión en BD) | Evita tabla de sesiones; integración simple      | El `role` se propaga en el token                    |
-| Guards en layout **y** controller                | Defensa en profundidad                           | Duplicación parcial de responsabilidades            |
-| `revalidatePath` en controllers                  | Mantener coherencia de caché tras mutaciones     | Acopla el controller al router de Next.js           |
-| Estado de carrito en cliente (Zustand persist)   | UX fluida sin llamadas de red                    | El carrito no existe en servidor hasta `placeOrder` |
-| Prisma en `auth.config.ts` y seed                | Infraestructura transversal (auth/seed)          | Única excepción a “solo repositorios tocan la BD”   |
-| React Compiler activado                          | Optimización automática de renders               | Requiere compatibilidad del ecosistema              |
+| Decisión                                         | Motivo                                            | Trade-off / Nota                                     |
+| ------------------------------------------------ | ------------------------------------------------- | ---------------------------------------------------- |
+| Hexagonal sin capa de aplicación explícita       | Simplicidad; la orquestación cabe en controllers  | Los controllers hacen guard + delegación + caché     |
+| Puertos en `infra` en vez de `domain` (algunos)  | Cohesión con el adaptador que los implementa      | Menor pureza académica, mayor pragmatismo            |
+| Dominio sin ORM; DTO en `infra`                  | El dominio no depende de Prisma                   | Traducción explícita en el mapper                    |
+| NextAuth con JWT (sin adaptador de sesión en BD) | Evita tabla de sesiones; integración simple       | El `role` se propaga en el token                     |
+| Guards en layout **y** controller                | Defensa en profundidad                            | Duplicación parcial de responsabilidades             |
+| Scoping en la consulta (pedidos)                 | Autorización a nivel de datos                     | El repositorio recibe el alcance `{ userId }`        |
+| Sesión inyectada (`SessionProvider`)             | Guards verificables sin mockear NextAuth          | Un composition root por módulo                       |
+| `revalidatePath` en controllers                  | Mantener coherencia de caché tras mutaciones      | Acopla el controller al router de Next.js            |
+| Estado de carrito en cliente (Zustand persist)   | UX fluida sin llamadas de red                     | El carrito no existe en servidor hasta `placeOrder`  |
+| Logger propio (`shared/lib/logger`)              | Un único formato de log con redacción de secretos | Exige usar el logger en todo el código de aplicación |
+| React Compiler activado                          | Optimización automática de renders                | Requiere compatibilidad del ecosistema               |
 
 ---
 
@@ -401,10 +444,11 @@ Descrito en detalle en la Documentación Técnica §11–§12. El `transactionId
 1. Crear `src/modules/<dominio>/` con `domain/`, `infra/`, `controller/` y (si aplica) `ui/`.
 2. Definir tipos y reglas en `domain/` (sin dependencias de framework/ORM).
 3. Declarar el **puerto** `i<Dominio>Repository` en `infra/`.
-4. Implementar el **adaptador** `<dominio>Repository` (Prisma u otro).
-5. Crear el controller con factoría `server<Dominio>Controller()` que reciba el puerto.
+4. Implementar el **adaptador** `<dominio>Repository` (Prisma u otro). Si la forma del ORM difiere de la del dominio, añade un **DTO + mapper** en `infra/dto/` y tradúcelo en el borde.
+5. Crear el controller como **función pura** que recibe el puerto (y el `SessionProvider` si necesita identidad) y, en paralelo, un **composition root** `server<Dominio>Controller()` que inyecta las implementaciones reales.
 6. Exponer **Server Actions** en `<dominio>Actions.ts` (`'use server'`).
 7. Exportar barrels (`index.ts`) en cada carpeta para imports limpios.
+8. Añadir tests (`*.test.ts`) junto al módulo: inyecta puertos falsos, no mockees la base de datos.
 
 ### Añadir una página
 
@@ -413,23 +457,24 @@ Descrito en detalle en la Documentación Técnica §11–§12. El `transactionId
 3. Añadir `revalidate` si la página es cacheable.
 4. Añadir el guard de rol/sesión en el layout más cercano si aplica.
 
-### Cambiar el modelo de datos
+### Añadir un campo al usuario o al producto
 
-1. Editar `prisma/schema.prisma`.
-2. `npx prisma migrate dev -n <nombre>`.
-3. Actualizar tipos de dominio y adaptadores afectados.
+1. Editar `prisma/schema.prisma` y ejecutar `npx prisma migrate dev -n <nombre>`.
+2. Actualizar el tipo de dominio y el DTO/mapper del adaptador.
+3. Si el dato es sensible, no lo expongas en `session.user`: el token JWT viaja al cliente.
 4. Verificar `revalidatePath` en controllers si cambia la forma de los datos cacheados.
 
 ---
 
-## 16. Deuda técnica y riesgos
+## 16. Riesgos y limitaciones
 
-- **Uso de etiqueta `<img>` de `next/image`:** las imágenes de producto/subida mezclan rutas relativas de `public` con URLs absolutas de Cloudinary; requiere disciplina en `ProductImage`.
-- **Cloudinary en tiempo de build/URLs:** `generateMetadata` asume `images[1]` y prefijo `/products/`; conviene validar para URL absolutas.
-- **Acceso a Prisma fuera de repositorios:** en `auth.config.ts` y `seed` (aceptado, pero a documentar).
-- **Errores silenciados:** varios adaptadores capturan excepciones y devuelven mensajes genéricos; el logging se apoya en `console.log`.
-- **Inconsistencia de patrones:** algunos módulos usan DTO/builder (`country`, `category`) y otros no; unificar reduce fricción cognitiva.
-- **Autorización a nivel de datos:** se apoya en controllers; añadir pruebas que cubran roles y acceso a recursos ajenos (p. ej. pedidos de otros usuarios) reforzaría la seguridad.
+Contraste de las invariantes de seguridad con los límites del diseño actual:
+
+- **Autorización en dos niveles:** los guards de rol y de pertenencia se aplican en los controllers y, para los pedidos, también en la consulta (el repositorio recibe el alcance `{ userId }`). Los layouts cubren la navegación, pero nunca sustituyen al filtrado en el servidor.
+- **Errores hacia el usuario:** las llamadas a servicios externos (PayPal, Cloudinary) registran el detalle técnico en el log y devuelven un mensaje genérico al cliente; el detalle queda solo en los logs del servidor.
+- **Transacciones:** `prisma.$transaction` se usa en dos flujos (pedido y producto); el resto de escrituras son operaciones simples de una sola sentencia.
+- **Caché:** `revalidatePath` se invoca desde los controllers, por lo que la invalidación depende de que toda mutación pase por ellos (Server Actions).
+- **Token JWT:** el `role` viaja dentro del token; un cambio de rol solo surte efecto al renovar la sesión.
 
 ---
 

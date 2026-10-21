@@ -32,6 +32,31 @@ Los DTOs deben ubicarse en la capa más cercana al uso que les da sentido:
 - No deben mezclarse con la lógica de UI ni con los componentes de presentación.
 - En general, se recomienda mantener los DTOs cerca de los servicios, repositorios, controllers o adaptadores que los utilizan para evitar acoplamientos innecesarios.
 
+### DTOs de ORM
+
+Cuando la forma de la base de datos difiera de la forma pública del dominio:
+
+- El **dominio no importa Prisma** (ni el ORM). Declara sus propios tipos (p. ej. `Gender`, `Size` en `products/domain/Product.ts`).
+- El **DTO vive junto al adaptador**, en `infra/dto/`, y un **mapper** (`infra/<dominio>Mapper.ts`) lo traduce al tipo de dominio.
+- No añadas un DTO que solo repita el tipo del dominio: en ese caso, el repositorio puede devolver directamente la forma de dominio.
+
+### Sesión y autorización
+
+- Los controllers **no llaman a `auth()`**: reciben un `SessionProvider` (puerto de `user/domain`) inyectado por el composition root (`server<Dominio>Controller()`).
+- Los guards de rol usan `canManageUsers(session?.user.role)` de `user/domain/authorization.ts`.
+- La pertenencia de un recurso (p. ej. un pedido) se resuelve **en la consulta**: el repositorio recibe el alcance (`{ userId }`) y filtra, no solo la UI.
+
+### Errores y logging
+
+- No uses `console.log`/`console.error` en código de aplicación: usa el logger de `shared/lib/logger.ts` (`logger.info`, `logger.warn`, `logger.withError`).
+- Los errores de negocio se lanzan como `AppError` (`shared/domain/errors.ts`) con un código de `ErrorCode`; la capa de infraestructura los captura, los registra y los traduce a un resultado `{ ok: false, message }`.
+- Todo `catch` debe registrar el error original (`logger.withError`) con el contexto relevante (id, slug, userId…).
+
+### Imágenes
+
+- No construyas rutas de imágenes a mano: usa `resolveImageUrl()` de `@/modules/products/domain`. Hay una regla ESLint que lo prohíbe.
+- Las imágenes de producto pueden ser un nombre de archivo estático (`public/products`), una ruta ya absoluta o una URL de Cloudinary; `resolveImageUrl` normaliza los tres casos.
+
 ### Creación de interfaces
 
 Las interfaces deben crearse siguiendo este criterio:
@@ -84,6 +109,14 @@ Desde la raíz del proyecto:
 - Construir la aplicación para producción: npm run build
 - Iniciar la aplicación en modo producción: npm run start
 - Validar el proyecto con lint: npm run lint
+- Comprobar los tipos: npx tsc --noEmit
+- Ejecutar los tests: npm test (o npm run test:watch)
+
+## Pruebas
+
+- Los tests usan **Vitest** y viven junto al código (`src/**/*.test.ts`).
+- No se mockea la base de datos: se inyectan puertos falsos en los controllers y repositorios.
+- Todo guard de rol o de pertenencia debe tener un test que cubra el caso denegado.
 
 ## Reglas para cambios
 

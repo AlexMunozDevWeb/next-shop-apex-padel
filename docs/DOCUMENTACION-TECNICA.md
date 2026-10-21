@@ -90,6 +90,7 @@ La lógica de negocio se organiza **por dominios/módulos** y el núcleo permane
 | Husky 9        | Git hooks (`pre-commit`)                                |
 | lint-staged 16 | Lint + formato solo a archivos en stage                 |
 | Commitizen     | Commits con _Conventional Commits_ (`npm run commit`)   |
+| Vitest 4       | Tests unitarios (`npm test`, `npm run test:watch`)      |
 | tsx            | Ejecución de scripts TS (seed)                          |
 
 > El proyecto activa el **React Compiler** (`reactCompiler: true` en `next.config.ts`).
@@ -147,19 +148,21 @@ La aplicación queda disponible en [http://localhost:3000](http://localhost:3000
 
 Referencia basada en `.env.template` (el archivo real `.env` no se versiona).
 
-| Variable                       | Descripción                                              | Obligatoria        |
-| ------------------------------ | -------------------------------------------------------- | ------------------ |
-| `DB_USER`                      | Usuario de PostgreSQL (docker-compose)                   | Sí                 |
-| `DB_NAME`                      | Nombre de la base de datos (docker-compose)              | Sí                 |
-| `DB_PASSWORD`                  | Contraseña de PostgreSQL (docker-compose)                | Sí                 |
-| `DATABASE_URL`                 | Cadena de conexión usada por Prisma                      | Sí                 |
-| `AUTH_SECRET`                  | Secreto de firma de NextAuth (`openssl rand -base64 32`) | Sí                 |
-| `NEXT_PUBLIC_PAYPAL_CLIENT_ID` | Client ID público de PayPal                              | Sí (para pagos)    |
-| `PAYPAL_SECRET`                | Secret de PayPal (servidor)                              | Sí (para pagos)    |
-| `PAYPAL_OAUTH_URL`             | Endpoint OAuth2 de PayPal                                | Sí (para pagos)    |
-| `PAYPAL_ORDERS_URL`            | Endpoint de órdenes de PayPal                            | Sí (para pagos)    |
-| `CLOUDINARY_URL`               | Credenciales de Cloudinary para subir imágenes           | Sí (para imágenes) |
-| `STITCH_API_KEY`               | API key para el MCP de Stitch (diseño, tooling)          | No                 |
+| Variable                       | Descripción                                              | Obligatoria                              |
+| ------------------------------ | -------------------------------------------------------- | ---------------------------------------- |
+| `DB_USER`                      | Usuario de PostgreSQL (docker-compose)                   | Sí                                       |
+| `DB_NAME`                      | Nombre de la base de datos (docker-compose)              | Sí                                       |
+| `DB_PASSWORD`                  | Contraseña de PostgreSQL (docker-compose)                | Sí                                       |
+| `DATABASE_URL`                 | Cadena de conexión usada por Prisma                      | Sí                                       |
+| `AUTH_SECRET`                  | Secreto de firma de NextAuth (`openssl rand -base64 32`) | Sí                                       |
+| `NEXT_PUBLIC_PAYPAL_CLIENT_ID` | Client ID público de PayPal                              | Sí (para pagos)                          |
+| `PAYPAL_SECRET`                | Secret de PayPal (servidor)                              | Sí (para pagos)                          |
+| `PAYPAL_OAUTH_URL`             | Endpoint OAuth2 de PayPal                                | Sí (para pagos)                          |
+| `PAYPAL_ORDERS_URL`            | Endpoint de órdenes de PayPal                            | Sí (para pagos)                          |
+| `CLOUDINARY_URL`               | Credenciales de Cloudinary para subir imágenes           | Sí (para imágenes)                       |
+| `NEXT_PUBLIC_SITE_URL`         | URL pública del sitio (`metadataBase`, Open Graph)       | No (por defecto `http://localhost:3000`) |
+| `LOG_LEVEL`                    | Nivel de log: `debug`, `info`, `warn`, `error`           | No (por defecto `info`)                  |
+| `STITCH_API_KEY`               | API key para el MCP de Stitch (diseño, tooling)          | No                                       |
 
 Ejemplo de `DATABASE_URL`:
 
@@ -182,6 +185,8 @@ Definidos en `package.json`:
 | `build`         | `prisma generate && next build`         | Genera el cliente Prisma y compila la app |
 | `start`         | `next start`                            | Servidor de producción                    |
 | `lint`          | `eslint`                                | Análisis estático                         |
+| `test`          | `vitest run`                            | Ejecuta la suite de tests                 |
+| `test:watch`    | `vitest`                                | Tests en modo watch                       |
 | `prepare`       | `husky`                                 | Instala los hooks de Git                  |
 | `commit`        | `cz`                                    | Commit guiado (Commitizen)                |
 | `postinstall`   | `prisma generate`                       | Genera el cliente tras `npm install`      |
@@ -316,22 +321,27 @@ Los controllers invocan `revalidatePath(...)` tras mutaciones (productos, pagos)
 
 Configurada con **NextAuth (Auth.js) v5** sobre una sesión **JWT** y proveedor de **Credentials**.
 
-### Configuración — `src/auth.config.ts`
+### Configuración — `src/auth.config.ts` (compartida con el proxy)
 
 - `pages.signIn = /auth/login` y `pages.newUser = /auth/new-account`.
-- `providers`: `Credentials` con validación Zod (`email` válido y `password` de mínimo 6 caracteres).
-- `authorize`:
-  1. Normaliza el email a minúsculas y busca al usuario en Prisma.
-  2. Compara la contraseña con `bcryptjs.compareSync`.
-  3. Retorna el usuario **sin** el campo `password`.
+- `session.strategy = 'jwt'`.
+- `providers`: vacío. Los providers que acceden a la base de datos se registran en `src/auth.ts` (runtime de Node).
 - Callbacks:
   - `jwt`: copia el usuario al `token.data` cuando inicia sesión.
   - `session`: expone `token.data` como `session.user`.
+
+### Provider de credenciales — `src/auth.ts` (runtime de Node)
+
+- Instancia `NextAuth` con el provider `credentials`:
+  1. Valida las credenciales con Zod (`email` válido y `password` de mínimo 6 caracteres).
+  2. Busca al usuario mediante `credentialsRepository.findByEmail` (el acceso a Prisma vive en `src/modules/auth/infra/credentialsRepository.ts`).
+  3. Compara la contraseña con `bcryptjs.compareSync`.
+  4. Retorna el usuario **sin** el campo `password`.
 - Exporta `signIn`, `signOut`, `auth` y `handlers`.
 
-### Tipado de sesión — `nextauth.d.ts`
+### Tipado de sesión — `src/types/next-auth.d.ts`
 
-Amplía los tipos de `next-auth` y `next-auth/jwt` para incluir `id`, `role`, `emailVerified` e `image` tanto en `Session.user`, `User` como en `JWT.data`.
+Amplía los tipos de `next-auth` y `next-auth/jwt` para incluir `id`, `role`, `emailVerified` e `image` tanto en `Session.user`, `User` como en `JWT.data`. El `import` de `next-auth/jwt` es necesario para que TypeScript resuelva la ampliación del módulo.
 
 ### Middleware/proxy — `src/proxy.ts`
 
@@ -340,7 +350,7 @@ Exporta `NextAuth(authConfig).auth` con un `matcher` que excluye `api`, `_next/s
 ### Protección por capas
 
 - **Layouts** (guard de navegación): `(shop)/admin/layout.tsx`, `(shop)/checkout/layout.tsx`, `auth/layout.tsx`.
-- **Controllers** (guard de dominio/datos): p. ej. `serverUserController` y `serverOrderController` usan `auth()` y la regla de negocio `canManageUsers(role)` (`role === 'admin'`) antes de exponer datos sensibles.
+- **Controllers** (guard de dominio/datos): reciben un `SessionProvider` (puerto en `src/modules/user/domain/SessionProvider.ts`, adaptador `nextAuthSessionProvider` en `src/modules/user/infra/sessionProvider.ts`) y aplican `canManageUsers(role)` antes de exponer datos sensibles. La pertenencia de un pedido se filtra además **en la consulta** (el repositorio recibe `{ userId }`).
 
 ### Roles
 
@@ -430,13 +440,16 @@ Integración basada en `@paypal/react-paypal-js` y llamadas REST a la API de Pay
 ## 13. Gestión de imágenes
 
 - **Almacenamiento:** Cloudinary. Configurado en `src/modules/products/infra/productRepository.ts` con `cloudinary.config(process.env.CLOUDINARY_URL ?? '')`.
-- **Subida:** `uploadImages` convierte cada `File` a `data:image/png;base64,...` y llama a `cloudinary.uploader.upload`, almacenando el `secure_url`.
+- **Subida:** `uploadImages` convierte cada `File` a `data:<mime>;base64,...` (usando el `type` real del archivo) y llama a `cloudinary.uploader.upload`, almacenando el `secure_url`.
 - **Borrado:** `deleteProductImage` extrae el nombre público de la URL y llama a `cloudinary.uploader.destroy`, luego elimina el registro `ProductImage`.
-- **Render:** `ProductImage` resuelve la fuente:
-  - URL absoluta (`http...`) → se usa tal cual.
+- **Render:** todas las vistas usan `resolveImageUrl()` (`src/modules/products/domain/imageUrl.ts`), la única fuente de verdad:
+  - URL absoluta (`http...`) → se usa tal cual (Cloudinary).
+  - Ruta absoluta (`/...`) → se usa tal cual.
   - Nombre relativo → `/products/<archivo>` (imágenes del seed en `public/products`).
   - Sin fuente → `/imgs/placeholder.jpg`.
+- **Metadata:** `app/layout.tsx` declara `metadataBase` (a partir de `NEXT_PUBLIC_SITE_URL`) y `openGraph`; `product/[slug]/page.tsx` genera la imagen de Open Graph con `resolveImageUrl()` sobre la primera imagen del producto.
 - **Optimización:** `next.config.ts` habilita `res.cloudinary.com` en `images.remotePatterns`.
+- **Regla ESLint:** `no-restricted-syntax` prohíbe construir rutas de imagen a mano (`'/products'` y `` `/products/${...}` ``).
 
 ---
 
@@ -470,8 +483,15 @@ Integración basada en `@paypal/react-paypal-js` y llamadas REST a la API de Pay
 
 ### Lint y formato
 
-- **ESLint** (`eslint.config.mjs`): extiende `eslint-config-next/core-web-vitals` y `.../typescript`; ignora `.next/**`, `out/**`, `build/**`, `next-env.d.ts` y `src/generated/**`.
+- **ESLint** (`eslint.config.mjs`): extiende `eslint-config-next/core-web-vitals` y `.../typescript`; ignora `.next/**`, `out/**`, `build/**`, `next-env.d.ts` y `src/generated/**`. Incluye una regla `no-restricted-syntax` que prohíbe construir rutas de imagen a mano.
 - **Prettier** (`.prettierrc`): sin punto y coma, comillas simples, `printWidth: 120`, `singleAttributePerLine: true`, plugin de Tailwind.
+
+### Tests
+
+- **Vitest** con configuración en `vitest.config.mts` (alias `@` → `./src`, `include: ['src/**/*.test.ts']`).
+- Los tests viven junto al código (`src/**/*.test.ts`) y **no mockean la base de datos**: se inyectan puertos falsos en controllers y repositorios.
+- Comandos: `npm test` (`vitest run`) y `npm run test:watch`.
+- Cobertura actual: `resolveImageUrl`, `AppError`/códigos de error, `Order` (dominio) y los guards de rol/pertenencia de `orderController`, `userController` y `productController`.
 
 ### Git hooks
 
@@ -508,8 +528,9 @@ Notas:
 - **Arquitectura hexagonal:** cada módulo separa `domain` (reglas), `infra` (puertos + adaptadores), `controller` (adaptadores de entrada) y `ui` (presentación). Ver [`ARQUITECTURE.md`](./ARQUITECTURE.md) para el detalle.
 - **Server Actions:** las acciones (`*Actions.ts`) son la superficie pública segura (`'use server'`) que consume la UI; internamente crean un controller server-side y llaman al repositorio.
 - **Validación en dos niveles:** el esquema Zod del controller valida los datos entrantes (p. ej. `productSchema`) antes de delegar en infraestructura.
-- **Imágenes de pedido:** el seed referencia imágenes en `public/products`; las imágenes subidas por el admin viven en Cloudinary (URLs absolutas). Ambos casos se resuelven en `ProductImage`.
-- **`generateMetadata`** de producto usa `product.images[1]` para Open Graph; con imágenes de Cloudinary se espera URL absoluta.
+- **Logging y errores:** todo el código de aplicación usa `logger` (`src/modules/shared/lib/logger.ts`) y lanza `AppError` (`src/modules/shared/domain/errors.ts`); no hay `console.*` fuera del logger.
+- **Imágenes de pedido:** el seed referencia imágenes en `public/products`; las imágenes subidas por el admin viven en Cloudinary (URLs absolutas). Ambos casos se resuelven con `resolveImageUrl()`.
+- **`generateMetadata`** de producto usa la primera imagen del producto con `resolveImageUrl()` y `metadataBase` (de `NEXT_PUBLIC_SITE_URL`).
 - **`TODO` pendiente:** documentar Prisma y migraciones en GitBook (comentario en `schema.prisma`).
 
 ---
