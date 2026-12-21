@@ -94,6 +94,10 @@ npm run lint    # Ejecutar ESLint
 # Prettier se ejecuta automáticamente en archivos guardados y durante el proceso de commit
 ```
 
+### Integración continua
+
+Cada push a `main` y cada pull request ejecutan en GitHub Actions (`.github/workflows/ci.yml`) el lint, la comprobación de tipos, los tests y el build.
+
 ## 🏗️ Estructura del Proyecto
 
 - `src/app/`: Rutas y páginas de la aplicación.

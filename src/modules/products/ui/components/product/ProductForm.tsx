@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import clsx from 'clsx'
 
 import { createUpdateProduct, deleteProductImage } from '@/modules/products/controller/productActions'
@@ -33,14 +33,7 @@ interface FormInputs {
 export const ProductForm = ({ product, categories }: Props) => {
   const router = useRouter()
 
-  const {
-    handleSubmit,
-    register,
-    formState: { isValid },
-    getValues,
-    setValue,
-    watch,
-  } = useForm<FormInputs>({
+  const { handleSubmit, register, control, getValues, setValue } = useForm<FormInputs>({
     defaultValues: {
       ...product,
       tags: product.tags?.join(', '),
@@ -50,11 +43,15 @@ export const ProductForm = ({ product, categories }: Props) => {
     },
   })
 
-  watch('sizes')
+  const selectedSizes = useWatch({ control, name: 'sizes' }) ?? []
 
   const onSizeChanged = (size: string) => {
     const sizes = new Set(getValues('sizes'))
-    sizes.has(size) ? sizes.delete(size) : sizes.add(size)
+    if (sizes.has(size)) {
+      sizes.delete(size)
+    } else {
+      sizes.add(size)
+    }
     setValue('sizes', Array.from(sizes))
   }
 
@@ -212,8 +209,8 @@ export const ProductForm = ({ product, categories }: Props) => {
                   className={clsx(
                     'flex h-10 min-w-[42px] cursor-pointer items-center justify-center rounded-lg border text-xs font-bold transition-all',
                     {
-                      'border-black bg-black text-[#c1f100] shadow-sm': getValues('sizes').includes(size),
-                      'border-[#e3e2e7] bg-white text-[#1a1b1f] hover:border-black': !getValues('sizes').includes(size),
+                      'border-black bg-black text-[#c1f100] shadow-sm': selectedSizes.includes(size),
+                      'border-[#e3e2e7] bg-white text-[#1a1b1f] hover:border-black': !selectedSizes.includes(size),
                     }
                   )}
                 >

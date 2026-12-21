@@ -1,4 +1,3 @@
-import { string } from 'zod'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
@@ -19,7 +18,7 @@ interface State {
 
 export const useAddressStore = create<State>()(
   persist(
-    (set, get) => ({
+    (set) => ({
       address: {
         firstName: '',
         lastName: '',

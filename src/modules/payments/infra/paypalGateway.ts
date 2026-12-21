@@ -1,15 +1,16 @@
 import { logger } from '@/modules/shared/lib/logger'
+import { paypalConfig } from '@/modules/shared/lib/env'
 import type { iPaymentGateway, PayPalOrderStatusResponse } from '../domain'
 
 const getBearerToken = async (): Promise<string | null> => {
-  const clientId = process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID
-  const secret = process.env.PAYPAL_SECRET
-  const oauthUrl = process.env.PAYPAL_OAUTH_URL
+  const config = paypalConfig()
 
-  if (!clientId || !secret || !oauthUrl) {
+  if (!config) {
     logger.error('Faltan variables de entorno de PayPal')
     return null
   }
+
+  const { clientId, secret, oauthUrl } = config
 
   const basic = Buffer.from(`${clientId}:${secret}`, 'utf-8').toString('base64')
 
@@ -37,7 +38,7 @@ const getBearerToken = async (): Promise<string | null> => {
   }
 }
 
-const ordersUrl = () => process.env.PAYPAL_ORDERS_URL ?? ''
+const ordersUrl = () => paypalConfig()?.ordersUrl ?? ''
 
 /** Adaptador de la API REST de PayPal (Orders v2). */
 export const paypalGateway: iPaymentGateway = {
