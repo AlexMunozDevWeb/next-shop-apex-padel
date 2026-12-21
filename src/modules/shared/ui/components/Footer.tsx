@@ -1,104 +1,64 @@
 import Link from 'next/link'
 import { titleFont } from '@/modules/config/fonts'
+import { Logo } from './Logo'
+
+const CATALOG_LINKS = [
+  { href: '/gender/men', label: 'Colección Hombre' },
+  { href: '/gender/women', label: 'Colección Mujer' },
+  { href: '/gender/kid', label: 'Colección Junior' },
+  { href: '/gender/unisex', label: 'Colección Unisex' },
+]
+
+const ACCOUNT_LINKS = [
+  { href: '/profile', label: 'Mi cuenta' },
+  { href: '/orders', label: 'Mis pedidos' },
+  { href: '/cart', label: 'Carrito' },
+]
+
+const FooterColumn = ({ title, links }: { title: string; links: { href: string; label: string }[] }) => (
+  <nav aria-label={title}>
+    <h2 className={`${titleFont.className} text-primary-fixed text-xs font-bold tracking-widest uppercase`}>{title}</h2>
+    <ul className="mt-3 space-y-1">
+      {links.map((link) => (
+        <li key={link.href}>
+          <Link
+            href={link.href}
+            className="text-on-surface-variant hover:text-primary-fixed inline-block py-1 text-sm transition-colors"
+          >
+            {link.label}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  </nav>
+)
 
 export const Footer = () => {
   return (
-    <footer className="w-full border-t border-[#e3e2e7] bg-black text-white">
-      <div className="mx-auto max-w-[1280px] px-6 py-12">
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-4">
-          {/* Brand Info */}
+    <footer className="border-surface-highest bg-surface-lowest w-full border-t">
+      <div className="app-container py-12">
+        <div className="grid grid-cols-1 gap-10 md:grid-cols-4">
           <div className="md:col-span-2">
-            <Link
-              href="/"
-              className="inline-flex items-center space-x-2"
-            >
-              <div className="flex h-8 w-8 items-center justify-center rounded bg-[#c1f100] text-black">
-                <span className={`${titleFont.className} text-lg font-black`}>A</span>
-              </div>
-              <span className={`${titleFont.className} text-xl font-extrabold tracking-tight text-white`}>
-                APEX<span className="text-[#c1f100]">PADEL</span>
-              </span>
-            </Link>
-            <p className="mt-3 max-w-sm text-xs leading-relaxed text-neutral-400">
-              Equipamiento técnico de pádel de alto rendimiento diseñado con precisión geométrica y los mejores
-              materiales de grado profesional.
+            <Logo />
+            <p className="text-on-surface-variant mt-4 max-w-sm text-sm leading-relaxed">
+              Equipamiento técnico de pádel de alto rendimiento: palas, calzado y textil para jugadores de todos los
+              niveles.
             </p>
           </div>
 
-          {/* Nav Column 1 */}
-          <div>
-            <h4 className={`${titleFont.className} text-xs font-bold tracking-widest text-[#c1f100] uppercase`}>
-              Catálogo
-            </h4>
-            <ul className="mt-3 space-y-2 text-xs text-neutral-300">
-              <li>
-                <Link
-                  href="/gender/men"
-                  className="transition-colors hover:text-[#c1f100]"
-                >
-                  Colección Hombre
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/gender/women"
-                  className="transition-colors hover:text-[#c1f100]"
-                >
-                  Colección Mujer
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/gender/kid"
-                  className="transition-colors hover:text-[#c1f100]"
-                >
-                  Colección Junior
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* Nav Column 2 */}
-          <div>
-            <h4 className={`${titleFont.className} text-xs font-bold tracking-widest text-[#c1f100] uppercase`}>
-              Información
-            </h4>
-            <ul className="mt-3 space-y-2 text-xs text-neutral-300">
-              <li>
-                <Link
-                  href="/"
-                  className="transition-colors hover:text-[#c1f100]"
-                >
-                  Garantía & Envíos
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/"
-                  className="transition-colors hover:text-[#c1f100]"
-                >
-                  Privacidad & Legal
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/"
-                  className="transition-colors hover:text-[#c1f100]"
-                >
-                  Club Apex Pro
-                </Link>
-              </li>
-            </ul>
-          </div>
+          <FooterColumn
+            title="Catálogo"
+            links={CATALOG_LINKS}
+          />
+          <FooterColumn
+            title="Tu cuenta"
+            links={ACCOUNT_LINKS}
+          />
         </div>
 
-        <div className="mt-12 flex flex-col items-center justify-between border-t border-neutral-800 pt-6 text-[11px] text-neutral-500 sm:flex-row">
-          <p>© {new Date().getFullYear()} APEX PADEL STORE. Todos los derechos reservados.</p>
-          <div className="mt-3 flex space-x-4 sm:mt-0">
-            <span>Envío Express 24-48h</span>
-            <span>•</span>
-            <span>Pago Seguro Encriptado</span>
-          </div>
+        <div className="border-surface-highest text-on-surface-variant mt-12 flex flex-col items-center justify-between gap-3 border-t pt-6 text-xs sm:flex-row">
+          <p>© {new Date().getFullYear()} Apex Padel. Todos los derechos reservados.</p>
+          <p>Pago seguro con PayPal</p>
         </div>
       </div>
     </footer>

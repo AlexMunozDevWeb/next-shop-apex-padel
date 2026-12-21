@@ -5,7 +5,6 @@ import { getCartStockIssues } from '@/modules/products/controller/productActions
 import type { StockIssue } from '@/modules/products/domain'
 import { useAddressStore, useCartStore } from '@/modules/store'
 import { currencyFormat } from '@/modules/shared/ui/utils'
-import clsx from 'clsx'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useShallow } from 'zustand/shallow'
@@ -132,19 +131,15 @@ export const PlaceOrder = () => {
 
       {/* CTA Button and Disclaimer */}
       <div className="space-y-3 pt-2">
-        <p className="text-on-surface-variant text-[11px] leading-relaxed">
-          Al confirmar tu pedido, aceptas los{' '}
-          <a
-            href="#"
-            className="hover:text-primary-fixed font-bold text-white underline"
-          >
-            Términos de servicio
-          </a>{' '}
-          de Apex Padel.
+        <p className="text-on-surface-variant text-xs leading-relaxed">
+          Al confirmar, se creará el pedido y podrás pagarlo con PayPal en el siguiente paso.
         </p>
 
         {hasStockIssues && (
-          <div className="rounded-xl border border-amber-700 bg-amber-950/60 p-3.5 text-xs font-semibold text-amber-200">
+          <div
+            role="alert"
+            className="alert-warning block"
+          >
             <p>Algunos productos no tienen stock suficiente. Ajusta el carrito para continuar:</p>
             <ul className="mt-2 list-disc space-y-1 pl-4">
               {stockIssues.map((issue) => (
@@ -157,7 +152,10 @@ export const PlaceOrder = () => {
         )}
 
         {errorMessage && (
-          <div className="rounded-xl border border-red-800 bg-red-950/60 p-3.5 text-xs font-semibold text-red-300">
+          <div
+            role="alert"
+            className="alert-danger"
+          >
             {errorMessage}
           </div>
         )}
@@ -165,17 +163,17 @@ export const PlaceOrder = () => {
         <button
           onClick={onPlaceOrder}
           disabled={isPlacingOrder || hasStockIssues}
-          className={clsx('w-full py-4 text-xs font-extrabold tracking-wider uppercase shadow-xl', {
-            'btn-primary': !isPlacingOrder && !hasStockIssues,
-            'btn-disabled': isPlacingOrder || hasStockIssues,
-          })}
+          className="btn-primary w-full py-4"
         >
-          {isPlacingOrder ? 'PROCESANDO PEDIDO...' : 'CONFIRMAR Y REALIZAR PEDIDO'}
+          {isPlacingOrder ? 'Procesando pedido…' : 'Confirmar pedido'}
         </button>
 
-        <div className="text-on-surface-variant flex items-center justify-center space-x-2 text-[11px]">
-          <IoLockClosedOutline className="text-primary-fixed h-4 w-4" />
-          <span>Pago Seguro Encriptado</span>
+        <div className="text-on-surface-variant flex items-center justify-center gap-2 text-xs">
+          <IoLockClosedOutline
+            className="text-primary-fixed h-4 w-4"
+            aria-hidden="true"
+          />
+          <span>Pago seguro con PayPal</span>
         </div>
       </div>
     </div>

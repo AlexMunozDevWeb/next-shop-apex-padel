@@ -5,7 +5,10 @@ import { Pagination, Title } from '@/modules/shared/ui/components'
 import { ProductImage } from '@/modules/products/ui/components'
 import { currencyFormat } from '@/modules/shared/ui/utils'
 import Link from 'next/link'
+import { GENDER_LABELS, LOW_STOCK_THRESHOLD } from '@/modules/products/domain'
 import { IoAddOutline } from 'react-icons/io5'
+
+export const metadata = { title: 'Gestión de productos' }
 
 interface Props {
   searchParams: Promise<{
@@ -20,107 +23,78 @@ export default async function AdminProductsPage({ searchParams }: Props) {
   const { products, totalPages } = await getPaginatedProductWithImages({ page })
 
   return (
-    <div className="space-y-6 pb-16">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <Title
-          title="Gestión de Productos"
-          subtitle="Mantenimiento de catálogo, inventario y especificaciones técnicas."
-          className="my-0"
-        />
-
+    <div className="space-y-6">
+      <Title
+        eyebrow="Administración"
+        title="Productos"
+        subtitle="Gestiona el catálogo, el inventario y las tallas disponibles."
+      >
         <Link
           href="/admin/product/new"
-          className="btn-primary inline-flex items-center space-x-1.5 text-xs tracking-wider uppercase"
+          className="btn-primary"
         >
-          <IoAddOutline className="h-4 w-4" />
-          <span>Nuevo Producto</span>
+          <IoAddOutline
+            className="h-4 w-4"
+            aria-hidden="true"
+          />
+          Nuevo producto
         </Link>
-      </div>
+      </Title>
 
-      <div className="overflow-hidden rounded-2xl border border-[#e3e2e7] bg-white shadow-sm">
+      <div className="card overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-[#e3e2e7] bg-[#f4f3f8] tracking-wider text-[#4c4546] uppercase">
+          <table className="data-table">
+            <caption className="sr-only">Productos del catálogo</caption>
+            <thead>
               <tr>
-                <th
-                  scope="col"
-                  className="px-6 py-4 font-extrabold"
-                >
-                  Imagen
+                <th scope="col">
+                  <span className="sr-only">Imagen</span>
                 </th>
-                <th
-                  scope="col"
-                  className="px-6 py-4 font-extrabold"
-                >
-                  Título
-                </th>
-                <th
-                  scope="col"
-                  className="px-6 py-4 font-extrabold"
-                >
-                  Precio
-                </th>
-                <th
-                  scope="col"
-                  className="px-6 py-4 font-extrabold"
-                >
-                  Género
-                </th>
-                <th
-                  scope="col"
-                  className="px-6 py-4 font-extrabold"
-                >
-                  Stock
-                </th>
-                <th
-                  scope="col"
-                  className="px-6 py-4 font-extrabold"
-                >
-                  Tallas
-                </th>
+                <th scope="col">Producto</th>
+                <th scope="col">Precio</th>
+                <th scope="col">Colección</th>
+                <th scope="col">Stock</th>
+                <th scope="col">Tallas</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#f4f3f8]">
+            <tbody>
               {products.map((product) => (
-                <tr
-                  key={product.id}
-                  className="transition-colors hover:bg-[#faf8fe]"
-                >
-                  <td className="px-6 py-3">
-                    <Link href={`/product/${product.slug}`}>
-                      <div className="h-14 w-14 overflow-hidden rounded-lg border border-[#e3e2e7] bg-[#f4f3f8]">
-                        <ProductImage
-                          src={product.images[0]}
-                          width={60}
-                          height={60}
-                          alt={product.title}
-                          className="h-full w-full object-cover"
-                        />
-                      </div>
-                    </Link>
+                <tr key={product.id}>
+                  <td>
+                    <div className="bg-surface-high h-14 w-14 overflow-hidden rounded-lg">
+                      <ProductImage
+                        src={product.images[0]}
+                        width={60}
+                        height={60}
+                        alt=""
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
                   </td>
-                  <td className="px-6 py-4 font-bold text-[#1a1b1f]">
+                  <td className="font-bold">
                     <Link
                       href={`/admin/product/${product.slug}`}
-                      className="hover:underline"
+                      className="hover:text-primary-fixed hover:underline"
                     >
                       {product.title}
                     </Link>
                   </td>
-                  <td className="px-6 py-4 font-extrabold text-[#1a1b1f]">{currencyFormat(product.price)}</td>
-                  <td className="px-6 py-4 font-semibold text-[#4c4546] uppercase">{product.gender}</td>
-                  <td className="px-6 py-4">
+                  <td className="font-extrabold whitespace-nowrap">{currencyFormat(product.price)}</td>
+                  <td className="text-on-surface-variant">{GENDER_LABELS[product.gender]}</td>
+                  <td>
                     <span
-                      className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${
-                        product.inStock > 5
-                          ? 'border border-[#c1f100]/40 bg-[#c1f100]/20 text-black'
-                          : 'border border-red-200 bg-red-100 text-red-700'
-                      }`}
+                      className={
+                        product.inStock <= 0
+                          ? 'badge-danger'
+                          : product.inStock <= LOW_STOCK_THRESHOLD
+                            ? 'badge-neutral text-warning'
+                            : 'badge-success'
+                      }
                     >
                       {product.inStock} uds
                     </span>
                   </td>
-                  <td className="px-6 py-4 font-medium text-[#4c4546]">{product.sizes.join(', ')}</td>
+                  <td className="text-on-surface-variant">{product.sizes.join(', ')}</td>
                 </tr>
               ))}
             </tbody>

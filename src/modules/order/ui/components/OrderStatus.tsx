@@ -7,24 +7,28 @@ interface Props {
 
 export const OrderStatus = ({ isPaid }: Props) => {
   return (
-    <div
-      className={clsx(
-        'mb-5 flex items-center justify-between rounded-xl border px-4 py-3 text-xs font-extrabold tracking-wide uppercase shadow-sm',
-        {
-          'border-red-800 bg-red-950/60 text-red-300': !isPaid,
-          'bg-primary-fixed/20 text-primary-fixed border-primary-fixed/40': isPaid,
-        }
-      )}
+    <p
+      role="status"
+      className={clsx('flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm font-bold', {
+        'border-danger/40 bg-danger-container text-danger': !isPaid,
+        'border-success/40 bg-success-container text-success': isPaid,
+      })}
     >
-      <div className="flex items-center space-x-2">
+      <span className="flex items-center gap-2">
         {isPaid ? (
-          <IoCheckmarkCircleOutline className="text-primary-fixed h-5 w-5" />
+          <IoCheckmarkCircleOutline
+            className="h-5 w-5"
+            aria-hidden="true"
+          />
         ) : (
-          <IoCardOutline className="h-5 w-5 text-red-400" />
+          <IoCardOutline
+            className="h-5 w-5"
+            aria-hidden="true"
+          />
         )}
-        <span>{isPaid ? 'Pedido Pagado Exitosamente' : 'Pendiente de Pago'}</span>
-      </div>
-      <span className="text-[10px] opacity-75">{isPaid ? 'CONFIRMADO' : 'ACCION REQUERIDA'}</span>
-    </div>
+        {isPaid ? 'Pedido pagado' : 'Pendiente de pago'}
+      </span>
+      <span className="text-xs font-semibold opacity-80">{isPaid ? 'Confirmado' : 'Completa el pago abajo'}</span>
+    </p>
   )
 }

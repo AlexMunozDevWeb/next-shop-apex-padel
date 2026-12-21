@@ -54,7 +54,10 @@ export const PayPalButton = ({ orderId }: Props) => {
   return (
     <div className="relative z-0 space-y-3">
       {errorMessage && (
-        <div className="rounded-xl border border-red-800 bg-red-950/60 p-3.5 text-xs font-semibold text-red-300">
+        <div
+          role="alert"
+          className="alert-danger"
+        >
           {errorMessage}
         </div>
       )}

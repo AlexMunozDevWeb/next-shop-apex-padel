@@ -17,9 +17,7 @@ export default function GlobalError({ error, reset }: Props) {
 
   return (
     <div className="app-container flex min-h-[60vh] flex-col items-center justify-center gap-4 text-center">
-      <span className="bg-primary-fixed text-on-primary-fixed inline-block rounded-full px-3 py-1 text-[10px] font-extrabold tracking-widest uppercase">
-        Error inesperado
-      </span>
+      <span className="badge-brand">Error inesperado</span>
 
       <h1 className={`${titleFont.className} text-2xl font-black text-white sm:text-3xl`}>Algo ha ido mal</h1>
 

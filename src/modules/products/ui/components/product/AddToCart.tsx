@@ -1,107 +1,159 @@
 'use client'
 
-import { useState } from 'react'
-import { QuantitySelector, SizeSelector } from '@/modules/products/ui/components'
+import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { IoAlertCircleOutline, IoBagHandleOutline, IoCheckmarkCircleOutline } from 'react-icons/io5'
+import { QuantitySelector } from './QuantitySelector'
+import { SizeSelector } from './SizeSelector'
+import { StockLabel } from './StockLabel'
 import type { CartProduct, Product, Size } from '@/modules/products/domain'
 import { useCartStore } from '@/modules/store'
-import { IoBagHandleOutline, IoCheckmarkCircleOutline, IoFlashOutline } from 'react-icons/io5'
 
 interface Props {
   product: Product
 }
 
 export const AddToCart = ({ product }: Props) => {
+  const router = useRouter()
   const addProductToCart = useCartStore((state) => state.addProductToCart)
   const [size, setSize] = useState<Size | undefined>()
   const [quantity, setQuantity] = useState<number>(1)
-  const [posted, setPosted] = useState(false)
+  const [showSizeError, setShowSizeError] = useState(false)
   const [addedSuccess, setAddedSuccess] = useState(false)
 
-  const handleAddToCart = () => {
-    setPosted(true)
-    if (!size) return
+  const isSoldOut = product.inStock <= 0
+  const maxQuantity = Math.max(1, product.inStock)
+
+  useEffect(() => {
+    if (!addedSuccess) return
+    const timeout = setTimeout(() => setAddedSuccess(false), 2500)
+    return () => clearTimeout(timeout)
+  }, [addedSuccess])
+
+  const addToCart = (): boolean => {
+    if (!size) {
+      setShowSizeError(true)
+      return false
+    }
 
     const cartProduct: CartProduct = {
       id: product.id,
       slug: product.slug,
       title: product.title,
       price: product.price,
-      quantity: quantity,
-      size: size,
+      quantity,
+      size,
       image: product.images[0],
     }
 
     addProductToCart(cartProduct)
-    setPosted(false)
-    setAddedSuccess(true)
+    setShowSizeError(false)
+    return true
+  }
 
-    setTimeout(() => {
-      setAddedSuccess(false)
+  const handleAddToCart = () => {
+    if (addToCart()) {
+      setAddedSuccess(true)
       setQuantity(1)
-      setSize(undefined)
-    }, 2500)
+    }
+  }
+
+  // "Comprar ahora" añade y lleva directamente al carrito.
+  const handleBuyNow = () => {
+    if (addToCart()) router.push('/cart')
+  }
+
+  if (isSoldOut) {
+    return (
+      <div className="space-y-4">
+        <StockLabel
+          slug={product.slug}
+          initialStock={product.inStock}
+        />
+        <button
+          type="button"
+          disabled
+          className="btn-disabled h-14 w-full"
+        >
+          Producto agotado
+        </button>
+      </div>
+    )
   }
 
   return (
     <div className="space-y-6">
-      {posted && !size && (
-        <div className="fade-in rounded-xl border border-red-800/80 bg-red-950/60 p-3.5 text-xs font-semibold text-red-300">
-          * Selecciona una talla antes de añadir al carrito.
-        </div>
-      )}
-
-      {/* Size Selector */}
       <SizeSelector
         selectedSize={size}
         availableSizes={product.sizes}
-        onSizeChanged={setSize}
+        hasError={showSizeError && !size}
+        onSizeChanged={(newSize) => {
+          setSize(newSize)
+          setShowSizeError(false)
+        }}
       />
 
-      {/* Quantity & Stock Line */}
-      <div className="flex items-center space-x-4">
+      {showSizeError && !size && (
+        <p
+          role="alert"
+          className="alert-danger"
+        >
+          <IoAlertCircleOutline
+            className="h-4 w-4 flex-shrink-0"
+            aria-hidden="true"
+          />
+          Selecciona una talla antes de añadir al carrito.
+        </p>
+      )}
+
+      <div className="flex flex-wrap items-center gap-4">
         <QuantitySelector
           quantity={quantity}
+          max={maxQuantity}
           onQuantityChanged={setQuantity}
         />
-
-        <div className="border-surface-highest flex flex-1 items-center space-x-2 border-l pl-4">
-          <div className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
-          <span className="text-on-surface-variant text-[11px] font-extrabold tracking-wide uppercase">
-            En Stock: Envío en 24h
-          </span>
-        </div>
+        <StockLabel
+          slug={product.slug}
+          initialStock={product.inStock}
+        />
       </div>
 
-      {/* CTA Actions - Stitch Double Buttons */}
-      <div className="flex flex-col space-y-3 pt-2">
+      <div className="flex flex-col gap-3 pt-2">
         <button
+          type="button"
           onClick={handleAddToCart}
-          className={`h-14 w-full ${
-            addedSuccess
-              ? 'text-primary-fixed border-primary-fixed border bg-black'
-              : 'bg-primary-fixed text-on-primary-fixed hover:bg-primary-fixed/90'
-          } flex items-center justify-center space-x-2 rounded-xl text-xs font-extrabold tracking-wider uppercase shadow-xl transition-all active:scale-[0.98]`}
+          className={
+            addedSuccess ? 'btn-outline border-primary-fixed text-primary-fixed h-14 w-full' : 'btn-primary h-14 w-full'
+          }
         >
           {addedSuccess ? (
-            <>
-              <IoCheckmarkCircleOutline className="text-primary-fixed h-5 w-5" />
-              <span>¡Añadido al Carrito!</span>
-            </>
+            <IoCheckmarkCircleOutline
+              className="h-5 w-5"
+              aria-hidden="true"
+            />
           ) : (
-            <>
-              <IoBagHandleOutline className="h-5 w-5" />
-              <span>AÑADIR AL CARRITO</span>
-            </>
+            <IoBagHandleOutline
+              className="h-5 w-5"
+              aria-hidden="true"
+            />
           )}
+          <span>{addedSuccess ? 'Añadido al carrito' : 'Añadir al carrito'}</span>
         </button>
 
         <button
-          onClick={handleAddToCart}
-          className="bg-surface-highest hover:bg-surface-highest/80 flex h-14 w-full items-center justify-center space-x-2 rounded-xl text-xs font-extrabold tracking-wider text-white uppercase transition-all active:scale-[0.98]"
+          type="button"
+          onClick={handleBuyNow}
+          className="btn-secondary h-14 w-full"
         >
-          <IoFlashOutline className="text-primary-fixed h-5 w-5" />
-          <span>COMPRAR AHORA</span>
+          Comprar ahora
         </button>
+
+        <p
+          aria-live="polite"
+          className="sr-only"
+        >
+          {addedSuccess ? `${product.title} añadido al carrito` : ''}
+        </p>
       </div>
     </div>
   )

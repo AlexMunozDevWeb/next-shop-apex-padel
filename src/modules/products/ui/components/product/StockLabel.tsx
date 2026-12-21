@@ -1,42 +1,56 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import clsx from 'clsx'
 import { getStockBySlug } from '@/modules/products/controller/productActions'
+import { LOW_STOCK_THRESHOLD } from '@/modules/products/domain'
 
 interface Props {
   slug: string
+  initialStock: number
 }
 
-export const StockLabel = ({ slug }: Props) => {
-  const [stock, setStock] = useState(0)
-  const [isLoading, setIsLoading] = useState(true)
+/** Stock en vivo: parte del valor renderizado y se refresca en el cliente. */
+export const StockLabel = ({ slug, initialStock }: Props) => {
+  const [stock, setStock] = useState(initialStock)
 
   useEffect(() => {
-    const getStock = async () => {
-      const inStock = await getStockBySlug(slug)
-      setStock(inStock)
-      setIsLoading(false)
+    let cancelled = false
+    getStockBySlug(slug)
+      .then((inStock) => {
+        if (!cancelled) setStock(inStock)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
     }
-    getStock()
   }, [slug])
 
-  if (isLoading) {
-    return <div className="h-6 w-28 animate-pulse rounded-md bg-[#eeedf3]" />
-  }
+  const isSoldOut = stock <= 0
+  const isLow = !isSoldOut && stock <= LOW_STOCK_THRESHOLD
 
   return (
-    <div className="inline-flex items-center space-x-2">
-      <span className="relative flex h-2 w-2">
-        <span
-          className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${
-            stock > 0 ? 'bg-[#506600]' : 'bg-red-400'
-          }`}
-        />
-        <span className={`relative inline-flex h-2 w-2 rounded-full ${stock > 0 ? 'bg-[#506600]' : 'bg-red-500'}`} />
+    <p
+      className="inline-flex items-center gap-2 text-xs font-semibold"
+      aria-live="polite"
+    >
+      <span
+        aria-hidden="true"
+        className={clsx('h-2 w-2 rounded-full', {
+          'bg-danger': isSoldOut,
+          'bg-warning': isLow,
+          'bg-success': !isSoldOut && !isLow,
+        })}
+      />
+      <span
+        className={clsx({
+          'text-danger': isSoldOut,
+          'text-warning': isLow,
+          'text-on-surface-variant': !isSoldOut && !isLow,
+        })}
+      >
+        {isSoldOut ? 'Agotado temporalmente' : isLow ? `Últimas ${stock} unidades` : 'En stock'}
       </span>
-      <span className="text-xs font-semibold text-[#4c4546]">
-        {stock > 0 ? `Stock Disponible: ${stock} unidades` : 'Agotado Temporalmente'}
-      </span>
-    </div>
+    </p>
   )
 }

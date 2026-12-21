@@ -46,9 +46,10 @@ export const Pagination = ({ totalPages }: Props) => {
         <ul className="flex items-center space-x-1">
           <li>
             <Link
-              className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#e3e2e7] bg-white text-[#1a1b1f] transition-all hover:bg-black hover:text-[#c1f100]"
+              className="border-surface-highest bg-surface-container text-on-surface hover:border-primary-fixed hover:text-primary-fixed flex h-11 w-11 items-center justify-center rounded-xl border transition-colors aria-disabled:pointer-events-none aria-disabled:opacity-40"
               href={createPageUrl(currentPage - 1)}
               aria-label="Página anterior"
+              aria-disabled={currentPage <= 1}
             >
               <IoChevronBackOutline className="h-4 w-4" />
             </Link>
@@ -58,15 +59,17 @@ export const Pagination = ({ totalPages }: Props) => {
             <li key={idx}>
               <Link
                 className={clsx(
-                  'flex h-10 min-w-[40px] items-center justify-center rounded-lg px-3 text-xs font-bold transition-all',
+                  'flex h-11 min-w-11 items-center justify-center rounded-xl px-3 text-xs font-bold transition-colors',
                   {
-                    'bg-black text-[#c1f100] shadow-sm': page === currentPage,
-                    'border border-[#e3e2e7] bg-white text-[#1a1b1f] hover:bg-[#f4f3f8]':
+                    'bg-primary-fixed text-on-primary-fixed': page === currentPage,
+                    'border-surface-highest bg-surface-container text-on-surface hover:border-primary-fixed border':
                       page !== currentPage && page !== '...',
-                    'pointer-events-none text-[#4c4546]': page === '...',
+                    'text-on-surface-variant pointer-events-none': page === '...',
                   }
                 )}
                 href={createPageUrl(page)}
+                aria-current={page === currentPage ? 'page' : undefined}
+                aria-label={page === '...' ? undefined : `Página ${page}`}
               >
                 {page}
               </Link>
@@ -75,9 +78,10 @@ export const Pagination = ({ totalPages }: Props) => {
 
           <li>
             <Link
-              className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#e3e2e7] bg-white text-[#1a1b1f] transition-all hover:bg-black hover:text-[#c1f100]"
+              className="border-surface-highest bg-surface-container text-on-surface hover:border-primary-fixed hover:text-primary-fixed flex h-11 w-11 items-center justify-center rounded-xl border transition-colors aria-disabled:pointer-events-none aria-disabled:opacity-40"
               href={createPageUrl(currentPage + 1)}
               aria-label="Página siguiente"
+              aria-disabled={currentPage >= totalPages}
             >
               <IoChevronForwardOutline className="h-4 w-4" />
             </Link>
