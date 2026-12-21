@@ -1,11 +1,10 @@
-import type { Gender, PaginatedProductsResult, ProductResult, ProductWithImages } from '../domain'
+import type { Gender, PaginatedProductsResult, ProductInput, ProductResult, ProductWithImages } from '../domain'
+
+export type DeleteImageResult = { ok: true; slug: string } | { ok: false; message: string }
 
 export interface iProductRepository {
-  createUpdateProduct: (formData: FormData) => Promise<ProductResult>
-  deleteProductImage: (
-    imageId: number,
-    imageUrl: string
-  ) => Promise<{ ok: boolean; message?: string; error?: string; slug?: string }>
+  createUpdateProduct: (input: ProductInput, images: File[]) => Promise<ProductResult>
+  deleteProductImage: (imageId: number, imageUrl: string) => Promise<DeleteImageResult>
   getProductBySlug: (slug: string) => Promise<ProductWithImages | null>
   getStockBySlug: (slug: string) => Promise<number>
   getPaginatedProductWithImages: (options: {

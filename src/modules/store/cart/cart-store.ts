@@ -1,6 +1,6 @@
 'use client'
 import { CartProduct } from '@/modules/products/domain'
-import { TAX_RATE } from '@/modules/order/domain'
+import { calculateLineTotals } from '@/modules/order/domain'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
@@ -28,9 +28,7 @@ export const useCartStore = create<State>()(
       },
       getSummaryInformation: () => {
         const { cart } = get()
-        const subTotal = cart.reduce((subTotal, product) => product.quantity * product.price + subTotal, 0)
-        const tax = subTotal * TAX_RATE
-        const total = subTotal + tax
+        const { subTotal, tax, total } = calculateLineTotals(cart)
         const itemsInCart = cart.reduce((total, item) => total + item.quantity, 0)
         return {
           subTotal,

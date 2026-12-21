@@ -1,6 +1,6 @@
 import { prisma } from '@/modules/shared/lib/prisma'
 import { logger } from '@/modules/shared/lib/logger'
-import { AppError } from '@/modules/shared/domain'
+import { AppError, toErrorResult } from '@/modules/shared/domain'
 import { calculateOrderTotals, countItemsInOrder } from '../domain'
 import { iOrderRepository } from './iOrderRepository'
 
@@ -80,10 +80,7 @@ export const orderRepository: iOrderRepository = {
     } catch (error) {
       logger.withError('placeOrder falló', error, { userId })
 
-      return {
-        ok: false,
-        message: error instanceof AppError ? error.message : 'Ocurrió un error inesperado al crear el pedido',
-      }
+      return toErrorResult(error, 'Ocurrió un error inesperado al crear el pedido')
     }
   },
 
@@ -131,6 +128,7 @@ export const orderRepository: iOrderRepository = {
     try {
       const orders = await prisma.order.findMany({
         where: { userId },
+        orderBy: { createdAt: 'desc' },
         include: {
           OrderAddress: { select: { firstName: true, lastName: true } },
         },
@@ -144,18 +142,23 @@ export const orderRepository: iOrderRepository = {
     }
   },
 
-  getPaginatedOrders: async () => {
+  getPaginatedOrders: async ({ page, pageSize }) => {
     try {
-      const orders = await prisma.order.findMany({
-        orderBy: { createdAt: 'desc' },
-        include: {
-          OrderAddress: { select: { firstName: true, lastName: true } },
-        },
-      })
+      const [orders, total] = await Promise.all([
+        prisma.order.findMany({
+          orderBy: { createdAt: 'desc' },
+          skip: (page - 1) * pageSize,
+          take: pageSize,
+          include: {
+            OrderAddress: { select: { firstName: true, lastName: true } },
+          },
+        }),
+        prisma.order.count(),
+      ])
 
-      return { ok: true, orders }
+      return { ok: true, orders, totalPages: Math.ceil(total / pageSize) }
     } catch (error) {
-      logger.withError('getPaginatedOrders falló', error)
+      logger.withError('getPaginatedOrders falló', error, { page, pageSize })
 
       return { ok: false, message: 'No se pudieron obtener los pedidos.' }
     }

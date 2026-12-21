@@ -119,7 +119,7 @@ describe('OrderController', () => {
       const result = await controller.getPaginatedOrders()
 
       expect(result.ok).toBe(true)
-      expect(repo.getPaginatedOrders).toHaveBeenCalled()
+      expect(repo.getPaginatedOrders).toHaveBeenCalledWith({ page: 1, pageSize: 10 })
     })
   })
 })

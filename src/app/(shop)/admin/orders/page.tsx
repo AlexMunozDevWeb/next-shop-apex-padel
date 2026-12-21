@@ -6,8 +6,13 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { IoCardOutline, IoChevronForwardOutline } from 'react-icons/io5'
 
-export default async function AdminOrdersPage() {
-  const { ok, orders = [] } = await getPaginatedOrders()
+interface Props {
+  searchParams: Promise<{ page?: string }>
+}
+
+export default async function AdminOrdersPage({ searchParams }: Props) {
+  const { page } = await searchParams
+  const { ok, orders = [], totalPages = 1 } = await getPaginatedOrders(Number(page))
 
   if (!ok) {
     redirect('/auth/login')
@@ -91,7 +96,7 @@ export default async function AdminOrdersPage() {
         </div>
       </div>
 
-      <Pagination totalPages={1} />
+      <Pagination totalPages={totalPages} />
     </div>
   )
 }

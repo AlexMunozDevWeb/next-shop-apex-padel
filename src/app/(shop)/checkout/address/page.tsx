@@ -4,11 +4,12 @@ import { serverAddressController } from '@/modules/address/controller/serverAddr
 import { titleFont } from '@/modules/config/fonts'
 
 export default async function AddressPage() {
+  // El layout de checkout ya exige sesión; el controller toma el usuario de ella.
+  // Se lee primero para que la página sea dinámica antes de consultar países.
+  const userAddress = (await serverAddressController().getUserAddress()) ?? undefined
+
   const { getCountries } = implementServerCountryController()
   const countries = await getCountries({ orderBy: 'asc' })
-
-  // El layout de checkout ya exige sesión; el controller toma el usuario de ella.
-  const userAddress = (await serverAddressController().getUserAddress()) ?? undefined
 
   return (
     <div className="app-container space-y-8 pb-16">

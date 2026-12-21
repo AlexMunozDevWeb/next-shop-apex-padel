@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { calculateOrderTotals, countItemsInOrder, MAX_QUANTITY_PER_LINE, parseOrderItems, TAX_RATE } from './Order'
+import {
+  calculateLineTotals,
+  calculateOrderTotals,
+  countItemsInOrder,
+  MAX_QUANTITY_PER_LINE,
+  parseOrderItems,
+  TAX_RATE,
+} from './Order'
 import { AppError } from '@/modules/shared/domain'
 
 const products = [
@@ -55,5 +62,25 @@ describe('parseOrderItems', () => {
 
   it('rechaza un pedido vacío', () => {
     expect(parseOrderItems([]).ok).toBe(false)
+  })
+})
+
+describe('calculateLineTotals', () => {
+  it('evita errores de coma flotante y cuadra al céntimo', () => {
+    const totals = calculateLineTotals([
+      { price: 0.1, quantity: 1 },
+      { price: 0.2, quantity: 1 },
+    ])
+
+    expect(totals.subTotal).toBe(0.3)
+    expect(totals.tax).toBe(0.05)
+    expect(totals.total).toBe(0.35)
+  })
+
+  it('total = subTotal + tax', () => {
+    const totals = calculateLineTotals([{ price: 19.99, quantity: 3 }])
+
+    expect(totals.subTotal).toBe(59.97)
+    expect(Math.round((totals.subTotal + totals.tax) * 100)).toBe(Math.round(totals.total * 100))
   })
 })
