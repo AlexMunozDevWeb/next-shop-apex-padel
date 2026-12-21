@@ -21,6 +21,8 @@ const buildRepo = (): iProductRepository =>
     deleteProductImage: vi.fn().mockResolvedValue({ ok: true, slug: 'raqueta-pro' }),
     getProductBySlug: vi.fn().mockResolvedValue(null),
     getStockBySlug: vi.fn().mockResolvedValue(0),
+    getStockByIds: vi.fn().mockResolvedValue([{ id: 'p1', title: 'Pala', inStock: 1 }]),
+    getProductSlugs: vi.fn().mockResolvedValue([]),
     getPaginatedProductWithImages: vi.fn().mockResolvedValue({
       currentPage: 1,
       totalPages: 1,
@@ -118,6 +120,23 @@ describe('ProductController', () => {
 
       expect(result.ok).toBe(true)
       expect(repo.deleteProductImage).toHaveBeenCalled()
+    })
+  })
+
+  describe('getCartStockIssues', () => {
+    it('ignora entradas no válidas sin consultar el repositorio', async () => {
+      const controller = ProductController(repo, sessionProvider(null))
+
+      expect(await controller.getCartStockIssues([{ productId: 'p1', quantity: -1 }])).toEqual([])
+      expect(repo.getStockByIds).not.toHaveBeenCalled()
+    })
+
+    it('devuelve las líneas sin stock suficiente', async () => {
+      const controller = ProductController(repo, sessionProvider(null))
+
+      const issues = await controller.getCartStockIssues([{ productId: 'p1', quantity: 2 }])
+
+      expect(issues).toEqual([{ productId: 'p1', title: 'Pala', requested: 2, available: 1 }])
     })
   })
 })

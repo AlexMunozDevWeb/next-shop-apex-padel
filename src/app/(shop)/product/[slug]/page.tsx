@@ -1,11 +1,12 @@
-export const revalidate = 608400 // 7 días
+export const revalidate = 604800 // 7 días
 
 import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { titleFont } from '@/modules/config/fonts'
 import { ProductMobileSlideshow, ProductSlideshow } from '@/modules/products/ui/components'
 import { getProductBySlug } from '@/modules/products/controller/productActions'
-import { resolveImageUrl } from '@/modules/products/domain'
+import { buildProductJsonLd, resolveImageUrl } from '@/modules/products/domain'
+import { absoluteUrl } from '@/modules/shared/lib/site'
 import { AddToCart } from '@/modules/products/ui/components/product/AddToCart'
 import { IoArrowBackOutline, IoStar } from 'react-icons/io5'
 import Link from 'next/link'
@@ -23,7 +24,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const image = product?.images?.[0] ? { url: resolveImageUrl(product.images[0]), alt: product.title } : undefined
 
   return {
-    title: product ? `${product.title} | Apex Padel` : 'Producto | Apex Padel',
+    // El layout raíz añade el sufijo con el nombre de la tienda.
+    title: product?.title ?? 'Producto',
     description: product?.description,
     openGraph: {
       title: product?.title,
@@ -41,8 +43,21 @@ export default async function ProductIdPage({ params }: Props) {
     notFound()
   }
 
+  const jsonLd = buildProductJsonLd(product, {
+    url: absoluteUrl(`/product/${product.slug}`),
+    images: product.images.map((image) => {
+      const url = resolveImageUrl(image)
+      return url.startsWith('http') ? url : absoluteUrl(url)
+    }),
+  })
+
   return (
     <div className="app-container space-y-8 pb-16">
+      <script
+        type="application/ld+json"
+        // Se escapa '<' para que el contenido no pueda cerrar la etiqueta script.
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
+      />
       {/* Top Header / Navigation */}
       <div className="border-surface-highest/50 flex items-center space-x-4 border-b pb-4">
         <Link

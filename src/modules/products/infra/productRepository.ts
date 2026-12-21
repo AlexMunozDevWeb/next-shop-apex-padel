@@ -104,6 +104,28 @@ export const productRepository: iProductRepository = {
     }
   },
 
+  getStockByIds: async (ids) => {
+    try {
+      return await prisma.product.findMany({
+        where: { id: { in: ids } },
+        select: { id: true, title: true, inStock: true },
+      })
+    } catch (error) {
+      logger.withError('getStockByIds falló', error, { ids })
+      throw new AppError('INTERNAL_ERROR', 'Error al obtener el stock de los productos', { cause: error })
+    }
+  },
+
+  getProductSlugs: async () => {
+    try {
+      const products = await prisma.product.findMany({ select: { slug: true } })
+      return products.map((product) => product.slug)
+    } catch (error) {
+      logger.withError('getProductSlugs falló', error)
+      return []
+    }
+  },
+
   getPaginatedProductWithImages: async ({ page, take, gender }) => {
     try {
       const products = await prisma.product.findMany({
