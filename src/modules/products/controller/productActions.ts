@@ -19,6 +19,10 @@ export const getStockBySlug = async (slug: string) => {
   return serverProductController().getStockBySlug(slug)
 }
 
+export const getCartStockIssues = async (items: { productId: string; quantity: number }[]) => {
+  return serverProductController().getCartStockIssues(items)
+}
+
 export const getPaginatedProductWithImages = async ({
   page,
   take,

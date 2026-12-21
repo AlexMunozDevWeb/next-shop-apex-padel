@@ -1,10 +1,12 @@
 import { revalidatePath } from 'next/cache'
-import type { z } from 'zod'
+import { z } from 'zod'
 import { canManageUsers } from '@/modules/user/domain'
 import type { SessionProvider } from '@/modules/user/domain'
 import { logger } from '@/modules/shared/lib/logger'
 import {
+  findStockIssues,
   productInputSchema,
+  type StockIssue,
   type Gender,
   type PaginatedProductsResult,
   type ProductResult,
@@ -17,12 +19,18 @@ export interface iProductController {
   deleteProductImage: (imageId: number, imageUrl: string) => Promise<DeleteImageResult>
   getProductBySlug: (slug: string) => Promise<ProductWithImages | null>
   getStockBySlug: (slug: string) => Promise<number>
+  getCartStockIssues: (items: unknown) => Promise<StockIssue[]>
+  getProductSlugs: () => Promise<string[]>
   getPaginatedProductWithImages: (options: {
     page?: number
     take?: number
     gender?: Gender
   }) => Promise<PaginatedProductsResult>
 }
+
+const stockRequestsSchema = z
+  .array(z.object({ productId: z.string().min(1), quantity: z.number().int().min(1) }))
+  .max(100)
 
 const describeValidationError = (error: z.ZodError): string => {
   const issue = error.issues[0]
@@ -93,6 +101,16 @@ export const ProductController = (repo: iProductRepository, getSession: SessionP
   getProductBySlug: (slug) => repo.getProductBySlug(slug),
 
   getStockBySlug: (slug) => repo.getStockBySlug(slug),
+
+  getCartStockIssues: async (items) => {
+    const parsed = stockRequestsSchema.safeParse(items)
+    if (!parsed.success || parsed.data.length === 0) return []
+
+    const stocks = await repo.getStockByIds([...new Set(parsed.data.map((item) => item.productId))])
+    return findStockIssues(parsed.data, stocks)
+  },
+
+  getProductSlugs: () => repo.getProductSlugs(),
 
   getPaginatedProductWithImages: ({ page = 1, take = 12, gender }) => {
     if (isNaN(Number(page))) page = 1

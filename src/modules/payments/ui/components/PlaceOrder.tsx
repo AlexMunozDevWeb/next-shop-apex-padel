@@ -1,11 +1,13 @@
 'use client'
 
 import { placeOrder } from '@/modules/order/controller/orderActions'
+import { getCartStockIssues } from '@/modules/products/controller/productActions'
+import type { StockIssue } from '@/modules/products/domain'
 import { useAddressStore, useCartStore } from '@/modules/store'
 import { currencyFormat } from '@/modules/shared/ui/utils'
 import clsx from 'clsx'
 import { useRouter } from 'next/navigation'
-import { useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useShallow } from 'zustand/shallow'
 import { titleFont } from '@/modules/config/fonts'
 import { IoCheckmarkCircleOutline, IoLocationOutline, IoLockClosedOutline } from 'react-icons/io5'
@@ -25,6 +27,27 @@ export const PlaceOrder = () => {
     () => false
   )
   const [isPlacingOrder, setIsPlacingOrder] = useState(false)
+  const [stockIssues, setStockIssues] = useState<StockIssue[]>([])
+
+  // Se avisa del stock real antes de confirmar; el servidor lo vuelve a
+  // comprobar dentro de la transacción del pedido.
+  useEffect(() => {
+    let cancelled = false
+
+    getCartStockIssues(cart.map((product) => ({ productId: product.id, quantity: product.quantity })))
+      .then((issues) => {
+        if (!cancelled) setStockIssues(issues)
+      })
+      .catch(() => {
+        if (!cancelled) setStockIssues([])
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [cart])
+
+  const hasStockIssues = stockIssues.length > 0
 
   const onPlaceOrder = async () => {
     setIsPlacingOrder(true)
@@ -120,6 +143,19 @@ export const PlaceOrder = () => {
           de Apex Padel.
         </p>
 
+        {hasStockIssues && (
+          <div className="rounded-xl border border-amber-700 bg-amber-950/60 p-3.5 text-xs font-semibold text-amber-200">
+            <p>Algunos productos no tienen stock suficiente. Ajusta el carrito para continuar:</p>
+            <ul className="mt-2 list-disc space-y-1 pl-4">
+              {stockIssues.map((issue) => (
+                <li key={issue.productId}>
+                  {issue.title}: pides {issue.requested}, disponibles {issue.available}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {errorMessage && (
           <div className="rounded-xl border border-red-800 bg-red-950/60 p-3.5 text-xs font-semibold text-red-300">
             {errorMessage}
@@ -128,10 +164,10 @@ export const PlaceOrder = () => {
 
         <button
           onClick={onPlaceOrder}
-          disabled={isPlacingOrder}
+          disabled={isPlacingOrder || hasStockIssues}
           className={clsx('w-full py-4 text-xs font-extrabold tracking-wider uppercase shadow-xl', {
-            'btn-primary': !isPlacingOrder,
-            'btn-disabled': isPlacingOrder,
+            'btn-primary': !isPlacingOrder && !hasStockIssues,
+            'btn-disabled': isPlacingOrder || hasStockIssues,
           })}
         >
           {isPlacingOrder ? 'PROCESANDO PEDIDO...' : 'CONFIRMAR Y REALIZAR PEDIDO'}

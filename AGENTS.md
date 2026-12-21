@@ -48,6 +48,7 @@ Cuando la forma de la base de datos difiera de la forma pública del dominio:
 
 ### Errores y logging
 
+- Las variables de entorno del servidor se leen con `serverEnv()` de `shared/lib/env.ts` (validadas con zod), no con `process.env` directamente.
 - No uses `console.log`/`console.error` en código de aplicación: usa el logger de `shared/lib/logger.ts` (`logger.info`, `logger.warn`, `logger.withError`).
 - Los errores de negocio se lanzan como `AppError` (`shared/domain/errors.ts`) con un código de `ErrorCode`; la capa de infraestructura los captura, los registra y los traduce a un resultado `{ ok: false, message }`.
 - Todo `catch` debe registrar el error original (`logger.withError`) con el contexto relevante (id, slug, userId…).
@@ -109,7 +110,7 @@ Desde la raíz del proyecto:
 - Construir la aplicación para producción: npm run build
 - Iniciar la aplicación en modo producción: npm run start
 - Validar el proyecto con lint: npm run lint
-- Comprobar los tipos: npx tsc --noEmit
+- Comprobar los tipos: npm run typecheck (npx tsc --noEmit)
 - Ejecutar los tests: npm test (o npm run test:watch)
 
 ## Pruebas

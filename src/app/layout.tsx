@@ -2,20 +2,19 @@ import type { Metadata } from 'next'
 import './globals.css'
 import { mainFont, titleFont } from '@/modules/config/fonts'
 import { Providers } from '@/modules/payments/ui/providers/Provider'
-
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
+import { SITE_NAME, SITE_URL } from '@/modules/shared/lib/site'
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: new URL(SITE_URL),
   title: {
-    template: '%s | Apex Padel',
+    template: `%s | ${SITE_NAME}`,
     default: 'Apex Padel | Store',
   },
   description: 'Equípate con la tecnología de los campeones del World Padel Tour.',
   openGraph: {
     type: 'website',
-    siteName: 'Apex Padel',
-    url: siteUrl,
+    siteName: SITE_NAME,
+    url: SITE_URL,
   },
 }
 

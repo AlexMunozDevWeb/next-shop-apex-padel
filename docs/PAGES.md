@@ -32,3 +32,16 @@
 | `/admin/users`          | `src/app/(shop)/admin/users/page.tsx`          |
 
 **Total: 16 páginas**
+
+## Rutas de metadatos (SEO)
+
+| Ruta           | Archivo              | Notas                                                         |
+| -------------- | -------------------- | ------------------------------------------------------------- |
+| `/robots.txt`  | `src/app/robots.ts`  | Excluye admin, checkout, pedidos, perfil, carrito, auth y API |
+| `/sitemap.xml` | `src/app/sitemap.ts` | Inicio, géneros y fichas de producto; se regenera cada hora   |
+
+Las fichas de producto incluyen además JSON-LD `schema.org/Product` (`buildProductJsonLd`).
+
+## Control de acceso
+
+El proxy (`src/proxy.ts` + `auth.config.ts`) aplica `getRouteAccess()`: `/checkout`, `/orders` y `/profile` exigen sesión, y `/admin` exige rol `admin`. Los controllers vuelven a comprobar sesión y rol en cada operación.
