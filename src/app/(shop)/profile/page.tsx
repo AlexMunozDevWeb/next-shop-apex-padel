@@ -1,9 +1,19 @@
-import { auth } from '@/auth'
-import { Title } from '@/modules/shared/ui/components'
-import { redirect } from 'next/navigation'
-import { titleFont } from '@/modules/config/fonts'
-import { IoMailOutline, IoPersonOutline, IoShieldCheckmarkOutline, IoSparklesOutline } from 'react-icons/io5'
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
+import {
+  IoLocationOutline,
+  IoMailOutline,
+  IoPersonOutline,
+  IoShieldCheckmarkOutline,
+  IoTicketOutline,
+} from 'react-icons/io5'
+import { auth } from '@/auth'
+import { titleFont } from '@/modules/config/fonts'
+import { Title } from '@/modules/shared/ui/components'
+
+export const metadata = { title: 'Mi cuenta' }
+
+const ROLE_LABELS: Record<string, string> = { admin: 'Administrador', user: 'Cliente' }
 
 export default async function ProfilePage() {
   const session = await auth()
@@ -13,92 +23,104 @@ export default async function ProfilePage() {
   }
 
   const { name, email, role } = session.user
+  const initial = name?.trim().charAt(0).toUpperCase() || 'U'
 
   return (
-    <div className="space-y-8 pb-16">
+    <div className="app-container space-y-8 pb-16">
       <Title
-        title="Mi Perfil"
-        subtitle="Administra la información de tu cuenta Apex Padel y tus datos personales."
-        className="my-0"
+        title="Mi cuenta"
+        subtitle="Consulta los datos de tu cuenta y accede a tus pedidos."
       />
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-        {/* User Card */}
-        <div className="lg:col-span-4">
-          <div className="flex flex-col items-center rounded-2xl border border-[#e3e2e7] bg-white p-8 text-center shadow-sm">
-            <div className="relative flex h-24 w-24 items-center justify-center rounded-full bg-black text-[#c1f100] shadow-md">
-              <span className={`${titleFont.className} text-3xl font-black`}>
-                {name?.charAt(0).toUpperCase() || 'U'}
-              </span>
-              <div className="absolute -right-1 -bottom-1 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-[#c1f100] text-black">
-                <IoSparklesOutline className="h-4 w-4" />
-              </div>
-            </div>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <section
+          aria-label="Resumen de la cuenta"
+          className="card flex flex-col items-center p-8 text-center lg:col-span-4"
+        >
+          <span
+            aria-hidden="true"
+            className={`${titleFont.className} bg-primary-fixed text-on-primary-fixed flex h-24 w-24 items-center justify-center rounded-full text-4xl font-black shadow-lg`}
+          >
+            {initial}
+          </span>
+          <h2 className={`${titleFont.className} mt-4 text-xl font-extrabold text-white`}>{name}</h2>
+          <p className="text-on-surface-variant text-sm break-all">{email}</p>
+          <span className="badge-brand mt-4">
+            <IoShieldCheckmarkOutline
+              className="h-3.5 w-3.5"
+              aria-hidden="true"
+            />
+            {ROLE_LABELS[role] ?? role}
+          </span>
+        </section>
 
-            <h2 className={`${titleFont.className} mt-4 text-xl font-extrabold text-[#1a1b1f]`}>{name}</h2>
-            <p className="text-xs font-semibold text-[#4c4546]">{email}</p>
-
-            <div className="mt-4 inline-flex items-center space-x-1.5 rounded-full bg-[#f4f3f8] px-3.5 py-1 text-xs font-extrabold tracking-wider text-black uppercase">
-              <IoShieldCheckmarkOutline className="h-4 w-4 text-[#506600]" />
-              <span>Rol: {role}</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Details & Quick Links */}
         <div className="space-y-6 lg:col-span-8">
-          <div className="space-y-4 rounded-2xl border border-[#e3e2e7] bg-white p-6 shadow-sm">
-            <h3
-              className={`${titleFont.className} border-b border-[#f4f3f8] pb-3 text-base font-extrabold text-[#1a1b1f]`}
+          <section
+            aria-labelledby="account-data"
+            className="card space-y-4 p-6"
+          >
+            <h2
+              id="account-data"
+              className={`${titleFont.className} border-surface-highest border-b pb-3 text-base font-extrabold text-white`}
             >
-              Datos de Cuenta
-            </h3>
+              Datos de la cuenta
+            </h2>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="flex items-center space-x-3 rounded-xl bg-[#f4f3f8] p-3.5">
-                <IoPersonOutline className="h-5 w-5 text-black" />
-                <div>
-                  <span className="block text-[10px] font-extrabold tracking-wider text-[#4c4546] uppercase">
-                    Nombre Completo
-                  </span>
-                  <span className="text-xs font-bold text-[#1a1b1f]">{name}</span>
+            <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {[
+                { icon: IoPersonOutline, label: 'Nombre', value: name },
+                { icon: IoMailOutline, label: 'Email', value: email },
+              ].map(({ icon: Icon, label, value }) => (
+                <div
+                  key={label}
+                  className="bg-surface-high flex items-center gap-3 rounded-xl p-4"
+                >
+                  <Icon
+                    className="text-primary-fixed h-5 w-5 flex-shrink-0"
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0">
+                    <dt className="eyebrow">{label}</dt>
+                    <dd className="truncate text-sm font-bold text-white">{value}</dd>
+                  </div>
                 </div>
-              </div>
+              ))}
+            </dl>
+          </section>
 
-              <div className="flex items-center space-x-3 rounded-xl bg-[#f4f3f8] p-3.5">
-                <IoMailOutline className="h-5 w-5 text-black" />
-                <div>
-                  <span className="block text-[10px] font-extrabold tracking-wider text-[#4c4546] uppercase">
-                    Correo Electrónico
-                  </span>
-                  <span className="text-xs font-bold text-[#1a1b1f]">{email}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-4 rounded-2xl border border-[#e3e2e7] bg-white p-6 shadow-sm">
-            <h3
-              className={`${titleFont.className} border-b border-[#f4f3f8] pb-3 text-base font-extrabold text-[#1a1b1f]`}
+          <section
+            aria-labelledby="quick-links"
+            className="card space-y-4 p-6"
+          >
+            <h2
+              id="quick-links"
+              className={`${titleFont.className} border-surface-highest border-b pb-3 text-base font-extrabold text-white`}
             >
-              Accesos Rápidos
-            </h3>
-
+              Accesos rápidos
+            </h2>
             <div className="flex flex-wrap gap-3">
               <Link
                 href="/orders"
-                className="btn-secondary text-xs"
+                className="btn-primary"
               >
-                Ver Mis Pedidos
+                <IoTicketOutline
+                  className="h-4 w-4"
+                  aria-hidden="true"
+                />
+                Mis pedidos
               </Link>
               <Link
                 href="/checkout/address"
-                className="btn-outline text-xs"
+                className="btn-outline"
               >
-                Gestionar Dirección
+                <IoLocationOutline
+                  className="h-4 w-4"
+                  aria-hidden="true"
+                />
+                Dirección de envío
               </Link>
             </div>
-          </div>
+          </section>
         </div>
       </div>
     </div>

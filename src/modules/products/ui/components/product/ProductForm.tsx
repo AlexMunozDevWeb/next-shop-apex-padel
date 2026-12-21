@@ -92,59 +92,89 @@ export const ProductForm = ({ product, categories }: Props) => {
   return (
     <form
       onSubmit={handleSubmit(onSubmit)}
-      className="space-y-8 rounded-2xl border border-[#e3e2e7] bg-white p-6 shadow-sm sm:p-8"
+      className="card space-y-8 p-6 sm:p-8"
     >
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Left Column: Product Information */}
         <div className="space-y-4">
           <div className="flex flex-col space-y-1.5">
-            <label className="text-xs font-bold tracking-wider text-[#4c4546] uppercase">Título del Producto</label>
+            <label
+              htmlFor="product-title"
+              className="field-label"
+            >
+              Título del Producto
+            </label>
             <input
+              id="product-title"
               type="text"
               placeholder="Ej. Pala Apex Pro Carbon 2026"
-              className="rounded-lg border border-[#e3e2e7] bg-white p-2.5 text-sm text-[#1a1b1f] transition-colors focus:border-black focus:outline-none"
+              className="field-input"
               {...register('title', { required: true })}
             />
           </div>
 
           <div className="flex flex-col space-y-1.5">
-            <label className="text-xs font-bold tracking-wider text-[#4c4546] uppercase">Slug URL</label>
+            <label
+              htmlFor="product-slug"
+              className="field-label"
+            >
+              Slug URL
+            </label>
             <input
+              id="product-slug"
               type="text"
               placeholder="pala-apex-pro-carbon-2026"
-              className="rounded-lg border border-[#e3e2e7] bg-white p-2.5 text-sm text-[#1a1b1f] transition-colors focus:border-black focus:outline-none"
+              className="field-input"
               {...register('slug', { required: true })}
             />
           </div>
 
           <div className="flex flex-col space-y-1.5">
-            <label className="text-xs font-bold tracking-wider text-[#4c4546] uppercase">Descripción</label>
+            <label
+              htmlFor="product-description"
+              className="field-label"
+            >
+              Descripción
+            </label>
             <textarea
+              id="product-description"
               rows={5}
               placeholder="Detalles técnicos y especificaciones..."
-              className="rounded-lg border border-[#e3e2e7] bg-white p-2.5 text-sm text-[#1a1b1f] transition-colors focus:border-black focus:outline-none"
+              className="field-input"
               {...register('description', { required: true })}
             ></textarea>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="flex flex-col space-y-1.5">
-              <label className="text-xs font-bold tracking-wider text-[#4c4546] uppercase">Precio (€)</label>
+              <label
+                htmlFor="product-price"
+                className="field-label"
+              >
+                Precio (€)
+              </label>
               <input
+                id="product-price"
                 type="number"
                 step="0.01"
                 placeholder="249.99"
-                className="rounded-lg border border-[#e3e2e7] bg-white p-2.5 text-sm text-[#1a1b1f] transition-colors focus:border-black focus:outline-none"
+                className="field-input"
                 {...register('price', { required: true, min: 0 })}
               />
             </div>
 
             <div className="flex flex-col space-y-1.5">
-              <label className="text-xs font-bold tracking-wider text-[#4c4546] uppercase">Etiquetas (Tags)</label>
+              <label
+                htmlFor="product-tags"
+                className="field-label"
+              >
+                Etiquetas (Tags)
+              </label>
               <input
+                id="product-tags"
                 type="text"
                 placeholder="palas, pro, carbon"
-                className="rounded-lg border border-[#e3e2e7] bg-white p-2.5 text-sm text-[#1a1b1f] transition-colors focus:border-black focus:outline-none"
+                className="field-input"
                 {...register('tags', { required: true })}
               />
             </div>
@@ -152,12 +182,18 @@ export const ProductForm = ({ product, categories }: Props) => {
 
           <div className="grid grid-cols-2 gap-4">
             <div className="flex flex-col space-y-1.5">
-              <label className="text-xs font-bold tracking-wider text-[#4c4546] uppercase">Género / Categoría</label>
+              <label
+                htmlFor="product-gender"
+                className="field-label"
+              >
+                Género / Categoría
+              </label>
               <select
-                className="rounded-lg border border-[#e3e2e7] bg-white p-2.5 text-sm text-[#1a1b1f] transition-colors focus:border-black focus:outline-none"
+                id="product-gender"
+                className="field-input"
                 {...register('gender', { required: true })}
               >
-                <option value="">[Seleccione]</option>
+                <option value="">Selecciona una opción</option>
                 <option value="men">Hombre</option>
                 <option value="women">Mujer</option>
                 <option value="kid">Junior</option>
@@ -166,12 +202,18 @@ export const ProductForm = ({ product, categories }: Props) => {
             </div>
 
             <div className="flex flex-col space-y-1.5">
-              <label className="text-xs font-bold tracking-wider text-[#4c4546] uppercase">Tipo de Producto</label>
+              <label
+                htmlFor="product-categoryId"
+                className="field-label"
+              >
+                Tipo de Producto
+              </label>
               <select
-                className="rounded-lg border border-[#e3e2e7] bg-white p-2.5 text-sm text-[#1a1b1f] transition-colors focus:border-black focus:outline-none"
+                id="product-categoryId"
+                className="field-input"
                 {...register('categoryId', { required: true })}
               >
-                <option value="">[Seleccione]</option>
+                <option value="">Selecciona una opción</option>
                 {categories.map((category) => (
                   <option
                     key={category.id}
@@ -188,29 +230,46 @@ export const ProductForm = ({ product, categories }: Props) => {
         {/* Right Column: Inventory & Images */}
         <div className="space-y-4">
           <div className="flex flex-col space-y-1.5">
-            <label className="text-xs font-bold tracking-wider text-[#4c4546] uppercase">Inventario en Stock</label>
+            <label
+              htmlFor="product-inStock"
+              className="field-label"
+            >
+              Inventario en Stock
+            </label>
             <input
+              id="product-inStock"
               type="number"
               placeholder="10"
-              className="rounded-lg border border-[#e3e2e7] bg-white p-2.5 text-sm text-[#1a1b1f] transition-colors focus:border-black focus:outline-none"
+              className="field-input"
               {...register('inStock', { required: true, min: 0 })}
             />
           </div>
 
           {/* Sizes Selection */}
           <div className="flex flex-col space-y-1.5">
-            <label className="text-xs font-bold tracking-wider text-[#4c4546] uppercase">Tallas Disponibles</label>
-            <div className="flex flex-wrap gap-2 pt-1">
+            <span
+              id="product-sizes"
+              className="field-label"
+            >
+              Tallas disponibles
+            </span>
+            <div
+              role="group"
+              aria-labelledby="product-sizes"
+              className="flex flex-wrap gap-2 pt-1"
+            >
               {sizes.map((size) => (
                 <button
                   type="button"
                   key={size}
+                  aria-pressed={selectedSizes.includes(size)}
                   onClick={() => onSizeChanged(size)}
                   className={clsx(
-                    'flex h-10 min-w-[42px] cursor-pointer items-center justify-center rounded-lg border text-xs font-bold transition-all',
+                    'flex h-11 min-w-11 items-center justify-center rounded-lg border px-3 text-xs font-bold transition-colors',
                     {
-                      'border-black bg-black text-[#c1f100] shadow-sm': selectedSizes.includes(size),
-                      'border-[#e3e2e7] bg-white text-[#1a1b1f] hover:border-black': !selectedSizes.includes(size),
+                      'border-primary-fixed bg-primary-fixed text-on-primary-fixed': selectedSizes.includes(size),
+                      'border-surface-highest bg-surface-high text-on-surface hover:border-outline':
+                        !selectedSizes.includes(size),
                     }
                   )}
                 >
@@ -222,14 +281,18 @@ export const ProductForm = ({ product, categories }: Props) => {
 
           {/* Image Upload */}
           <div className="flex flex-col space-y-1.5 pt-2">
-            <label className="text-xs font-bold tracking-wider text-[#4c4546] uppercase">
-              Subir Imágenes de Producto
+            <label
+              htmlFor="product-images"
+              className="field-label"
+            >
+              Imágenes del producto
             </label>
             <input
+              id="product-images"
               type="file"
               {...register('images')}
               multiple
-              className="rounded-lg border border-[#e3e2e7] bg-[#f4f3f8] p-2.5 text-xs text-[#1a1b1f]"
+              className="field-input file:bg-surface-highest file:text-on-surface file:mr-3 file:rounded-md file:border-0 file:px-3 file:py-1.5 file:text-xs file:font-bold"
               accept="image/png, image/jpeg, image/avif"
             />
           </div>
@@ -239,9 +302,9 @@ export const ProductForm = ({ product, categories }: Props) => {
             {product.ProductImage?.map((image) => (
               <div
                 key={image.id}
-                className="overflow-hidden rounded-xl border border-[#e3e2e7] bg-white"
+                className="border-surface-highest bg-surface-high overflow-hidden rounded-xl border"
               >
-                <div className="h-28 w-full bg-[#f4f3f8]">
+                <div className="bg-surface-low h-28 w-full">
                   <ProductImage
                     alt={product.title ?? ''}
                     src={image.url}
@@ -254,7 +317,8 @@ export const ProductForm = ({ product, categories }: Props) => {
                 <button
                   type="button"
                   onClick={() => deleteProductImage(image.id, image.url)}
-                  className="w-full bg-red-600 py-1.5 text-[11px] font-bold text-white transition-colors hover:bg-red-700"
+                  className="text-danger hover:bg-danger-container min-h-10 w-full text-xs font-bold transition-colors"
+                  aria-label="Eliminar imagen"
                 >
                   Eliminar
                 </button>
@@ -264,12 +328,12 @@ export const ProductForm = ({ product, categories }: Props) => {
         </div>
       </div>
 
-      <div className="border-t border-[#f4f3f8] pt-4">
+      <div className="border-surface-highest border-t pt-5">
         <button
           type="submit"
-          className="btn-primary w-full py-3.5 text-xs tracking-wider uppercase"
+          className="btn-primary w-full py-4"
         >
-          Guardar Cambios de Producto
+          Guardar producto
         </button>
       </div>
     </form>

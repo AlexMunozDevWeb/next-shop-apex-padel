@@ -28,7 +28,7 @@ export default function RootLayout({
       lang="es"
       className={`dark h-full antialiased ${mainFont.variable} ${titleFont.variable}`}
     >
-      <body className={`${titleFont.className} text-on-surface bg-surface flex min-h-full flex-col`}>
+      <body className="text-on-surface bg-surface flex min-h-full flex-col font-sans">
         <Providers>{children}</Providers>
       </body>
     </html>

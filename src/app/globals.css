@@ -1,6 +1,13 @@
 @import 'tailwindcss';
 
-@theme {
+/*
+ * Sistema de diseño Apex Padel (tema oscuro).
+ *
+ * Toda la UI usa estos tokens: no escribas colores hex en los componentes.
+ * Superficies de menor a mayor elevación: lowest → low → container → high → highest.
+ */
+@theme inline {
+  /* Superficies */
   --color-surface: #131313;
   --color-surface-dim: #131313;
   --color-surface-bright: #3a3939;
@@ -10,31 +17,36 @@
   --color-surface-high: #2a2a2a;
   --color-surface-highest: #353534;
 
+  /* Texto sobre superficies */
   --color-on-surface: #e5e2e1;
   --color-on-surface-variant: #c5c9ac;
 
+  /* Marca */
   --color-primary-fixed: #caf300;
   --color-on-primary-fixed: #171e00;
 
+  /* Bordes */
+  --color-outline: #4a4a48;
   --color-outline-variant: #353534;
 
-  --font-manrope: var(--font-manrope), sans-serif;
-  --font-inter: var(--font-inter), sans-serif;
+  /* Estados (contraste AA sobre superficies oscuras) */
+  --color-success: #8fe36b;
+  --color-success-container: #12260b;
+  --color-warning: #ffcf5c;
+  --color-warning-container: #2b2108;
+  --color-danger: #ff8a80;
+  --color-danger-container: #3a0f0d;
+
+  /* Tipografía: Inter para texto, Manrope para titulares */
+  --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-manrope), system-ui, sans-serif;
 }
 
 :root {
-  --background: #131313;
-  --foreground: #e5e2e1;
+  color-scheme: dark;
 }
 
 body {
-  color: var(--foreground);
-  background-color: var(--background);
-  font-family:
-    var(--font-manrope),
-    system-ui,
-    -apple-system,
-    sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -46,8 +58,20 @@ h4,
 h5,
 h6,
 .font-title {
-  font-family: var(--font-manrope), system-ui, sans-serif;
+  font-family: var(--font-display);
   letter-spacing: -0.02em;
+}
+
+/* Foco visible y consistente para teclado en toda la app */
+:focus-visible {
+  outline: 2px solid var(--color-primary-fixed);
+  outline-offset: 2px;
+  border-radius: 0.5rem;
+}
+
+::selection {
+  background: var(--color-primary-fixed);
+  color: var(--color-on-primary-fixed);
 }
 
 @keyframes fadeIn {
@@ -65,7 +89,18 @@ h6,
   animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Glassmorphism Dark Utility */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Cabecera translúcida */
 .glass-panel-dark {
   background: rgba(19, 19, 19, 0.85);
   backdrop-filter: blur(16px);
@@ -73,41 +108,131 @@ h6,
   border-bottom: 1px solid rgba(53, 53, 52, 0.6);
 }
 
-/* Layout Utilities */
-.app-container {
-  @apply mx-auto max-w-7xl px-4 sm:px-8;
+/* ---------- Layout ---------- */
+@layer components {
+  .app-container {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-8;
+  }
+
+  .hero-section-height {
+    min-height: 560px;
+  }
+
+  .category-hero-height {
+    height: 320px;
+  }
 }
 
-.hero-section-height {
-  min-height: 580px;
+/*
+ * Componentes. Viven en la capa 'components' para que las utilidades que se
+ * añadan en cada elemento (w-full, py-4…) puedan sobrescribirlos.
+ */
+@layer components {
+  /* ---------- Botones ---------- */
+  .btn-primary {
+    @apply bg-primary-fixed text-on-primary-fixed hover:bg-primary-fixed/90 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-6 py-3 font-sans text-xs font-extrabold tracking-wider uppercase shadow-xl transition-all active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
+  }
+
+  .btn-secondary {
+    @apply bg-surface-highest hover:bg-surface-bright inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-6 py-3 font-sans text-xs font-extrabold tracking-wider text-white uppercase shadow-md transition-all active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
+  }
+
+  .btn-outline {
+    @apply border-outline text-on-surface hover:border-primary-fixed hover:text-primary-fixed inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border bg-transparent px-6 py-3 font-sans text-xs font-extrabold tracking-wider uppercase transition-all active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
+  }
+
+  .btn-disabled {
+    @apply bg-surface-container text-on-surface-variant/60 pointer-events-none inline-flex min-h-11 cursor-not-allowed items-center justify-center gap-2 rounded-xl px-6 py-3 font-sans text-xs font-extrabold tracking-wider uppercase transition-all active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
+  }
+
+  .btn-danger {
+    @apply bg-danger-container text-danger border-danger/40 hover:bg-danger/20 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-6 py-3 font-sans text-xs font-extrabold tracking-wider uppercase transition-all active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
+  }
+
+  .icon-btn {
+    @apply text-on-surface hover:bg-surface-container inline-flex h-11 w-11 items-center justify-center rounded-xl transition-colors;
+  }
+
+  /* ---------- Tarjetas ---------- */
+  .card {
+    @apply border-surface-highest bg-surface-container rounded-2xl border shadow-xl;
+  }
+
+  .card-muted {
+    @apply border-surface-highest bg-surface-low rounded-2xl border;
+  }
+
+  /* ---------- Texto ---------- */
+  .eyebrow {
+    @apply text-on-surface-variant text-[11px] font-extrabold tracking-widest uppercase;
+  }
+
+  /* ---------- Formularios ---------- */
+  .field-label {
+    @apply text-on-surface-variant text-xs font-bold tracking-wide;
+  }
+
+  .field-input {
+    @apply border-surface-highest bg-surface-high text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary-fixed aria-invalid:border-danger min-h-11 w-full rounded-xl border px-4 py-3 text-sm transition-colors focus:outline-none;
+  }
+
+  .field-error {
+    @apply text-danger text-xs font-semibold;
+  }
+
+  /* ---------- Avisos ---------- */
+  .alert-danger {
+    @apply border-danger/40 bg-danger-container text-danger flex items-start gap-2 rounded-xl border p-3.5 text-xs font-semibold;
+  }
+
+  .alert-warning {
+    @apply border-warning/40 bg-warning-container text-warning flex items-start gap-2 rounded-xl border p-3.5 text-xs font-semibold;
+  }
+
+  .alert-success {
+    @apply border-success/40 bg-success-container text-success flex items-start gap-2 rounded-xl border p-3.5 text-xs font-semibold;
+  }
+
+  /* ---------- Insignias ---------- */
+  .badge-success {
+    @apply border-success/40 bg-success-container text-success inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-extrabold;
+  }
+
+  .badge-danger {
+    @apply border-danger/40 bg-danger-container text-danger inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-extrabold;
+  }
+
+  .badge-neutral {
+    @apply border-surface-highest bg-surface-high text-on-surface inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-extrabold;
+  }
+
+  .badge-brand {
+    @apply bg-primary-fixed text-on-primary-fixed inline-flex items-center gap-1.5 rounded-full border border-transparent px-3 py-1 text-[11px] font-extrabold;
+  }
+
+  /* ---------- Tablas ---------- */
+  .data-table {
+    @apply w-full text-left text-xs;
+  }
+
+  .data-table thead {
+    @apply border-surface-highest bg-surface-high text-on-surface-variant border-b tracking-wider uppercase;
+  }
+
+  .data-table th {
+    @apply px-6 py-4 font-extrabold;
+  }
+
+  .data-table td {
+    @apply text-on-surface px-6 py-4;
+  }
+
+  .data-table tbody tr {
+    @apply border-surface-highest/60 hover:bg-surface-high/60 border-b transition-colors last:border-0;
+  }
 }
 
-.category-hero-height {
-  height: 320px;
-}
-
-/* Stitch Design System Buttons (Dark Theme) */
-.btn-primary {
-  @apply bg-primary-fixed text-on-primary-fixed hover:bg-primary-fixed/90 inline-flex items-center justify-center rounded-xl px-6 py-3.5 font-sans text-xs font-extrabold tracking-wider uppercase shadow-xl transition-all active:scale-[0.98];
-}
-
-.btn-secondary {
-  @apply bg-surface-highest hover:bg-surface-highest/80 inline-flex items-center justify-center rounded-xl px-6 py-3.5 font-sans text-xs font-extrabold tracking-wider text-white uppercase shadow-md transition-all active:scale-[0.98];
-}
-
-.btn-outline {
-  @apply border-surface-highest text-on-surface hover:border-primary-fixed hover:text-primary-fixed inline-flex items-center justify-center rounded-xl border bg-transparent px-6 py-3.5 font-sans text-xs font-extrabold tracking-wider uppercase transition-all active:scale-[0.98];
-}
-
-.btn-disabled {
-  @apply bg-surface-container text-surface-highest pointer-events-none inline-flex cursor-not-allowed items-center justify-center rounded-xl px-6 py-3.5 font-sans text-xs font-extrabold tracking-wider uppercase;
-}
-
-.btn-danger {
-  @apply inline-flex items-center justify-center rounded-xl bg-red-800 px-6 py-3.5 font-sans text-xs font-extrabold tracking-wider text-white uppercase transition-all hover:bg-red-900 active:scale-[0.98];
-}
-
-/* Custom Scrollbar */
+/* Scroll horizontal sin barra visible */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }

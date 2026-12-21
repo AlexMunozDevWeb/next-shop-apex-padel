@@ -49,11 +49,8 @@ export const ProductsInCheckout = () => {
             <div>
               <p className={`${titleFont.className} line-clamp-1 text-sm font-extrabold text-white`}>{product.title}</p>
               <p className="text-on-surface-variant mt-1 text-xs font-semibold">
-                Talla:{' '}
-                <span className="bg-primary-fixed text-on-primary-fixed rounded px-1.5 py-0.5 text-[10px] font-black">
-                  {product.size}
-                </span>{' '}
-                • Cantidad: <span className="text-white">{product.quantity}</span>
+                Talla: <span className="badge-neutral">{product.size}</span> • Cantidad:{' '}
+                <span className="text-white">{product.quantity}</span>
               </p>
             </div>
 

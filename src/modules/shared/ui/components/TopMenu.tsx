@@ -2,12 +2,17 @@
 
 import { useSyncExternalStore } from 'react'
 import Link from 'next/link'
-import { IoCartOutline, IoMenuOutline, IoSearchOutline } from 'react-icons/io5'
-import { titleFont } from '@/modules/config/fonts'
+import { usePathname } from 'next/navigation'
+import clsx from 'clsx'
+import { IoCartOutline, IoMenuOutline } from 'react-icons/io5'
 import { useCartStore, useUIStore } from '@/modules/store'
+import { Logo } from './Logo'
+import { CATALOG_NAV, isActivePath } from './navigation'
 
 export const TopMenu = () => {
+  const pathname = usePathname()
   const openMenu = useUIStore((state) => state.openSideMenu)
+  const isSideMenuOpen = useUIStore((state) => state.isSideMenuOpen)
   const totalItemsInCart = useCartStore((state) => state.getTotalItems())
 
   const loaded = useSyncExternalStore(
@@ -16,76 +21,73 @@ export const TopMenu = () => {
     () => false
   )
 
+  const cartLabel =
+    loaded && totalItemsInCart > 0
+      ? `Carrito, ${totalItemsInCart} ${totalItemsInCart === 1 ? 'artículo' : 'artículos'}`
+      : 'Carrito vacío'
+
   return (
-    <header className="glass-panel-dark fixed top-0 z-50 w-full shadow-lg">
-      <nav className="app-container flex h-16 items-center justify-between">
-        {/* Left: Menu Trigger & Logo */}
-        <div className="flex items-center space-x-3">
-          <button
-            className="text-on-surface hover:bg-surface-container flex h-11 w-11 items-center justify-center rounded-xl transition-colors"
-            onClick={openMenu}
-            aria-label="Abrir menú"
-          >
-            <IoMenuOutline className="h-6 w-6" />
-          </button>
+    <header className="glass-panel-dark fixed top-0 z-40 w-full shadow-lg">
+      <nav
+        aria-label="Principal"
+        className="app-container flex h-16 items-center justify-between gap-4"
+      >
+        <Logo />
 
-          <Link
-            href="/"
-            className="group flex items-center space-x-2"
-          >
-            <div className="bg-primary-fixed text-on-primary-fixed flex h-8 w-8 items-center justify-center rounded-lg transition-transform group-hover:scale-105">
-              <span className={`${titleFont.className} text-lg font-black tracking-tighter`}>A</span>
-            </div>
-            <span className={`${titleFont.className} text-lg font-extrabold tracking-tight text-white`}>
-              APEX<span className="text-primary-fixed">PADEL</span>
-            </span>
-          </Link>
-        </div>
+        <ul className="hidden items-center gap-1 md:flex">
+          {CATALOG_NAV.map((item) => {
+            const isActive = isActivePath(pathname, item.href)
 
-        {/* Center: Navigation Links */}
-        <div className="hidden items-center space-x-1 md:flex">
-          <Link
-            className="text-on-surface hover:text-primary-fixed rounded-lg px-4 py-2 text-xs font-bold tracking-wider uppercase transition-colors"
-            href="/gender/men"
-          >
-            Hombre
-          </Link>
-          <Link
-            className="text-on-surface hover:text-primary-fixed rounded-lg px-4 py-2 text-xs font-bold tracking-wider uppercase transition-colors"
-            href="/gender/women"
-          >
-            Mujer
-          </Link>
-          <Link
-            className="text-on-surface hover:text-primary-fixed rounded-lg px-4 py-2 text-xs font-bold tracking-wider uppercase transition-colors"
-            href="/gender/kid"
-          >
-            Junior
-          </Link>
-        </div>
+            return (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={clsx(
+                    'rounded-lg px-4 py-2 text-xs font-bold tracking-wider uppercase transition-colors',
+                    isActive ? 'text-primary-fixed bg-surface-container' : 'text-on-surface hover:text-primary-fixed'
+                  )}
+                >
+                  {item.label}
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
 
-        {/* Right: Search & Cart */}
-        <div className="flex items-center space-x-2">
-          <Link
-            href="/search"
-            className="text-on-surface hover:bg-surface-container flex h-11 w-11 items-center justify-center rounded-xl transition-colors"
-            aria-label="Buscar"
-          >
-            <IoSearchOutline className="h-5 w-5" />
-          </Link>
-
+        <div className="flex items-center gap-1">
           <Link
             href={totalItemsInCart === 0 && loaded ? '/empty' : '/cart'}
-            className="text-on-surface hover:bg-surface-container relative flex h-11 w-11 items-center justify-center rounded-xl transition-colors"
-            aria-label="Carrito"
+            className="icon-btn relative"
+            aria-label={cartLabel}
           >
-            <IoCartOutline className="h-6 w-6" />
+            <IoCartOutline
+              className="h-6 w-6"
+              aria-hidden="true"
+            />
             {loaded && totalItemsInCart > 0 && (
-              <span className="fade-in bg-primary-fixed text-on-primary-fixed absolute top-1.5 right-1.5 flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-black shadow-md">
-                {totalItemsInCart}
+              <span
+                aria-hidden="true"
+                className="fade-in bg-primary-fixed text-on-primary-fixed absolute top-1 right-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-black shadow-md"
+              >
+                {totalItemsInCart > 99 ? '99+' : totalItemsInCart}
               </span>
             )}
           </Link>
+
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={openMenu}
+            aria-label="Abrir menú"
+            aria-expanded={isSideMenuOpen}
+            aria-controls="side-menu"
+          >
+            <IoMenuOutline
+              className="h-6 w-6"
+              aria-hidden="true"
+            />
+          </button>
         </div>
       </nav>
     </header>

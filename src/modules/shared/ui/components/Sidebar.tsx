@@ -1,6 +1,8 @@
 'use client'
 
+import { useEffect, useRef } from 'react'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import clsx from 'clsx'
 import {
@@ -9,200 +11,219 @@ import {
   IoLogOutOutline,
   IoPeopleOutline,
   IoPersonOutline,
-  IoSearchOutline,
   IoShirtOutline,
   IoTicketOutline,
 } from 'react-icons/io5'
 
 import { useUIStore } from '@/modules/store'
 import { logout } from '@/modules/auth/controller/authActions'
-import { titleFont } from '@/modules/config/fonts'
+import { Logo } from './Logo'
+import { CATALOG_NAV, isActivePath } from './navigation'
+
+const linkClass = (isActive: boolean) =>
+  clsx(
+    'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors',
+    isActive
+      ? 'bg-surface-container text-primary-fixed'
+      : 'text-on-surface hover:bg-surface-container hover:text-primary-fixed'
+  )
 
 export const Sidebar = () => {
+  const pathname = usePathname()
   const isSideMenuOpen = useUIStore((state) => state.isSideMenuOpen)
   const closeMenu = useUIStore((state) => state.closeSideMenu)
+  const closeButtonRef = useRef<HTMLButtonElement>(null)
 
   const { data: session } = useSession()
-
   const isAuthenticated = !!session?.user
   const isAdmin = session?.user.role === 'admin'
 
+  // Panel modal: foco al abrir, Escape para cerrar y sin scroll del fondo.
+  useEffect(() => {
+    if (!isSideMenuOpen) return
+
+    closeButtonRef.current?.focus()
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeMenu()
+    }
+    window.addEventListener('keydown', onKeyDown)
+
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [isSideMenuOpen, closeMenu])
+
   return (
-    <div>
-      {/* Dark Backdrop */}
+    <>
       {isSideMenuOpen && (
         <div
+          aria-hidden="true"
           onClick={closeMenu}
-          className="fade-in fixed inset-0 z-50 bg-black/70 backdrop-blur-md transition-opacity"
+          className="fade-in fixed inset-0 z-50 bg-black/70 backdrop-blur-sm"
         />
       )}
 
-      {/* Sidemenu Drawer */}
-      <nav
+      <aside
+        id="side-menu"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Menú"
+        aria-hidden={!isSideMenuOpen}
+        inert={!isSideMenuOpen}
         className={clsx(
-          'border-surface-highest bg-surface-lowest text-on-surface fixed top-0 right-0 z-50 flex h-screen w-full max-w-sm flex-col justify-between border-l p-6 shadow-2xl transition-transform duration-300 ease-in-out',
-          {
-            'translate-x-full': !isSideMenuOpen,
-          }
+          'border-surface-highest bg-surface-lowest text-on-surface fixed top-0 right-0 z-50 flex h-dvh w-full max-w-sm flex-col justify-between overflow-y-auto border-l p-6 shadow-2xl transition-transform duration-300 ease-in-out',
+          { 'translate-x-full': !isSideMenuOpen }
         )}
       >
         <div>
-          {/* Header */}
           <div className="border-surface-highest flex items-center justify-between border-b pb-5">
-            <Link
-              href="/"
+            <Logo
+              size="sm"
               onClick={closeMenu}
-              className="flex items-center space-x-2"
-            >
-              <div className="bg-primary-fixed text-on-primary-fixed flex h-7 w-7 items-center justify-center rounded">
-                <span className={`${titleFont.className} text-sm font-black`}>A</span>
-              </div>
-              <span className={`${titleFont.className} text-base font-extrabold tracking-tight text-white`}>
-                APEX <span className="text-primary-fixed">STORE</span>
-              </span>
-            </Link>
+            />
 
             <button
-              onClick={() => closeMenu()}
-              className="border-surface-highest flex h-9 w-9 items-center justify-center rounded-lg border text-neutral-400 transition-colors hover:text-white"
-              aria-label="Cerrar"
+              ref={closeButtonRef}
+              type="button"
+              onClick={closeMenu}
+              className="icon-btn border-surface-highest text-on-surface-variant border hover:text-white"
+              aria-label="Cerrar menú"
             >
-              <IoCloseOutline className="h-6 w-6" />
+              <IoCloseOutline
+                className="h-6 w-6"
+                aria-hidden="true"
+              />
             </button>
           </div>
 
-          {/* Search Input */}
-          <div className="relative mt-6">
-            <IoSearchOutline className="text-on-surface-variant absolute top-3.5 left-3.5 h-4 w-4" />
-            <input
-              type="text"
-              placeholder="Buscar palas, calzado, ropa..."
-              className="border-surface-highest bg-surface-low text-on-surface placeholder:text-on-surface-variant/50 focus:border-primary-fixed w-full rounded-xl border py-2.5 pr-4 pl-10 text-xs focus:outline-none"
-            />
-          </div>
-
-          {/* Navigation Links */}
-          <div className="mt-8 space-y-6">
+          <nav
+            aria-label="Menú lateral"
+            className="mt-8 space-y-6"
+          >
             <div>
-              <span className="text-on-surface-variant text-[10px] font-extrabold tracking-widest uppercase">
-                Categorías
-              </span>
-              <div className="mt-2 flex flex-col space-y-1">
-                <Link
-                  href="/gender/men"
-                  onClick={closeMenu}
-                  className="text-primary-fixed hover:bg-surface-container rounded-lg px-3 py-2 text-base font-extrabold transition-all"
-                >
-                  Hombre
-                </Link>
-                <Link
-                  href="/gender/women"
-                  onClick={closeMenu}
-                  className="text-on-surface hover:bg-surface-container hover:text-primary-fixed rounded-lg px-3 py-2 text-base font-extrabold transition-all"
-                >
-                  Mujer
-                </Link>
-                <Link
-                  href="/gender/kid"
-                  onClick={closeMenu}
-                  className="text-on-surface hover:bg-surface-container hover:text-primary-fixed rounded-lg px-3 py-2 text-base font-extrabold transition-all"
-                >
-                  Junior
-                </Link>
-              </div>
+              <p className="eyebrow px-3">Catálogo</p>
+              <ul className="mt-2 space-y-1">
+                {CATALOG_NAV.map((item) => {
+                  const isActive = isActivePath(pathname, item.href)
+                  return (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        onClick={closeMenu}
+                        aria-current={isActive ? 'page' : undefined}
+                        className={clsx(linkClass(isActive), 'text-base font-extrabold')}
+                      >
+                        {item.label}
+                      </Link>
+                    </li>
+                  )
+                })}
+              </ul>
             </div>
 
             <div className="border-surface-highest border-t pt-4">
-              <span className="text-on-surface-variant text-[10px] font-extrabold tracking-widest uppercase">
-                Usuario
-              </span>
-              <div className="mt-2 flex flex-col space-y-1">
+              <p className="eyebrow px-3">Tu cuenta</p>
+              <ul className="mt-2 space-y-1">
                 {isAuthenticated ? (
                   <>
-                    <Link
-                      href="/profile"
-                      className="text-on-surface hover:bg-surface-container hover:text-primary-fixed flex items-center space-x-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition-all"
-                      onClick={closeMenu}
-                    >
-                      <IoPersonOutline className="h-5 w-5" />
-                      <span>Mi Cuenta</span>
-                    </Link>
-
-                    <Link
-                      href="/orders"
-                      onClick={closeMenu}
-                      className="text-on-surface hover:bg-surface-container hover:text-primary-fixed flex items-center space-x-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition-all"
-                    >
-                      <IoTicketOutline className="h-5 w-5" />
-                      <span>Mis Pedidos</span>
-                    </Link>
-
-                    <button
-                      className="flex w-full items-center space-x-3 rounded-lg px-3 py-2.5 text-sm font-semibold text-red-400 transition-all hover:bg-red-950/40"
-                      onClick={() => {
-                        closeMenu()
-                        logout()
-                      }}
-                    >
-                      <IoLogOutOutline className="h-5 w-5" />
-                      <span>Cerrar Sesión</span>
-                    </button>
+                    <li>
+                      <Link
+                        href="/profile"
+                        onClick={closeMenu}
+                        className={linkClass(isActivePath(pathname, '/profile'))}
+                      >
+                        <IoPersonOutline
+                          className="h-5 w-5"
+                          aria-hidden="true"
+                        />
+                        Mi cuenta
+                      </Link>
+                    </li>
+                    <li>
+                      <Link
+                        href="/orders"
+                        onClick={closeMenu}
+                        className={linkClass(isActivePath(pathname, '/orders'))}
+                      >
+                        <IoTicketOutline
+                          className="h-5 w-5"
+                          aria-hidden="true"
+                        />
+                        Mis pedidos
+                      </Link>
+                    </li>
+                    <li>
+                      <button
+                        type="button"
+                        className="text-danger hover:bg-danger-container flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors"
+                        onClick={() => {
+                          closeMenu()
+                          logout()
+                        }}
+                      >
+                        <IoLogOutOutline
+                          className="h-5 w-5"
+                          aria-hidden="true"
+                        />
+                        Cerrar sesión
+                      </button>
+                    </li>
                   </>
                 ) : (
-                  <Link
-                    href="/auth/login"
-                    className="bg-primary-fixed text-on-primary-fixed hover:bg-primary-fixed/90 flex items-center space-x-3 rounded-xl px-4 py-3 text-sm font-extrabold transition-all"
-                    onClick={closeMenu}
-                  >
-                    <IoLogInOutline className="h-5 w-5" />
-                    <span>Iniciar Sesión</span>
-                  </Link>
+                  <li>
+                    <Link
+                      href="/auth/login"
+                      onClick={closeMenu}
+                      className="btn-primary w-full justify-start"
+                    >
+                      <IoLogInOutline
+                        className="h-5 w-5"
+                        aria-hidden="true"
+                      />
+                      Iniciar sesión
+                    </Link>
+                  </li>
                 )}
-
-                {isAdmin && (
-                  <>
-                    <div className="border-surface-highest my-3 border-t" />
-                    <span className="text-primary-fixed text-[10px] font-extrabold tracking-widest uppercase">
-                      Administración
-                    </span>
-
-                    <Link
-                      href="/admin/products"
-                      onClick={closeMenu}
-                      className="text-on-surface hover:bg-surface-container flex items-center space-x-3 rounded-lg px-3 py-2 text-sm font-medium transition-all"
-                    >
-                      <IoShirtOutline className="h-5 w-5" />
-                      <span>Productos</span>
-                    </Link>
-
-                    <Link
-                      href="/admin/orders"
-                      onClick={closeMenu}
-                      className="text-on-surface hover:bg-surface-container flex items-center space-x-3 rounded-lg px-3 py-2 text-sm font-medium transition-all"
-                    >
-                      <IoTicketOutline className="h-5 w-5" />
-                      <span>Pedidos</span>
-                    </Link>
-
-                    <Link
-                      href="/admin/users"
-                      onClick={closeMenu}
-                      className="text-on-surface hover:bg-surface-container flex items-center space-x-3 rounded-lg px-3 py-2 text-sm font-medium transition-all"
-                    >
-                      <IoPeopleOutline className="h-5 w-5" />
-                      <span>Usuarios</span>
-                    </Link>
-                  </>
-                )}
-              </div>
+              </ul>
             </div>
-          </div>
+
+            {isAdmin && (
+              <div className="border-surface-highest border-t pt-4">
+                <p className="eyebrow text-primary-fixed px-3">Administración</p>
+                <ul className="mt-2 space-y-1">
+                  {[
+                    { href: '/admin/products', label: 'Productos', Icon: IoShirtOutline },
+                    { href: '/admin/orders', label: 'Pedidos', Icon: IoTicketOutline },
+                    { href: '/admin/users', label: 'Usuarios', Icon: IoPeopleOutline },
+                  ].map(({ href, label, Icon }) => (
+                    <li key={href}>
+                      <Link
+                        href={href}
+                        onClick={closeMenu}
+                        className={linkClass(isActivePath(pathname, href))}
+                      >
+                        <Icon
+                          className="h-5 w-5"
+                          aria-hidden="true"
+                        />
+                        {label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </nav>
         </div>
 
-        <div className="border-surface-highest text-on-surface-variant border-t pt-4 text-center text-xs">
-          Apex Padel Store v2.0 • Pro Performance
-        </div>
-      </nav>
-    </div>
+        <p className="border-surface-highest text-on-surface-variant mt-8 border-t pt-4 text-center text-xs">
+          Apex Padel Store
+        </p>
+      </aside>
+    </>
   )
 }

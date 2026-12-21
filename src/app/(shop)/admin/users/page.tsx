@@ -5,6 +5,8 @@ import { redirect } from 'next/navigation'
 import { UsersTable } from '@/modules/user/ui/components/UsersTable'
 import { serverUserController } from '@/modules/user/controller/serverUserController'
 
+export const metadata = { title: 'Gestión de usuarios' }
+
 interface Props {
   searchParams: Promise<{ page?: string }>
 }
@@ -32,7 +34,7 @@ export default async function AdminUsersPage({ searchParams }: Props) {
   const totalPages = Math.ceil(total / PAGE_SIZE)
 
   return (
-    <div className="space-y-6 pb-16">
+    <div className="space-y-6">
       <Title
         title="Gestión de Usuarios"
         subtitle="Administra los permisos y roles de los usuarios registrados."

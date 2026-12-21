@@ -65,11 +65,8 @@ export default async function OrderIdPage({ params }: Props) {
                       {item.product.title}
                     </h3>
                     <p className="text-on-surface-variant mt-1 text-xs">
-                      Talla:{' '}
-                      <span className="bg-primary-fixed text-on-primary-fixed rounded px-1.5 py-0.5 text-[10px] font-black">
-                        {item.size}
-                      </span>{' '}
-                      • Cantidad: <span className="text-white">{item.quantity}</span>
+                      Talla: <span className="badge-neutral">{item.size}</span> • Cantidad:{' '}
+                      <span className="text-white">{item.quantity}</span>
                     </p>
                   </div>
 

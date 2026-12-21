@@ -22,9 +22,9 @@ export default async function ProductPage({ params }: Props) {
   const title = slug === 'new' ? 'Nuevo producto' : 'Editar producto'
 
   return (
-    <>
+    <div className="space-y-6">
       <Title
-        className=""
+        eyebrow="Administración"
         title={title}
       />
 
@@ -32,6 +32,6 @@ export default async function ProductPage({ params }: Props) {
         product={product ?? {}}
         categories={categories}
       />
-    </>
+    </div>
   )
 }

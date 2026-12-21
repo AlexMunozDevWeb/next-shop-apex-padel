@@ -1,6 +1,7 @@
 'use client'
 
-import { useSyncExternalStore } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
+import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
 import { IoTrashOutline } from 'react-icons/io5'
@@ -19,6 +20,13 @@ export const ProductsInCart = () => {
     () => true,
     () => false
   )
+  const router = useRouter()
+  const isEmpty = loaded && productsInCart.length === 0
+
+  // Un carrito vacío no tiene nada que resumir ni pagar: se muestra el estado vacío.
+  useEffect(() => {
+    if (isEmpty) router.replace('/empty')
+  }, [isEmpty, router])
 
   if (!loaded) {
     return (
@@ -33,12 +41,26 @@ export const ProductsInCart = () => {
     )
   }
 
+  if (productsInCart.length === 0) {
+    return (
+      <div className="card-muted space-y-4 p-8 text-center">
+        <p className="text-on-surface-variant text-sm">No tienes productos en el carrito.</p>
+        <Link
+          href="/"
+          className="btn-primary"
+        >
+          Explorar productos
+        </Link>
+      </div>
+    )
+  }
+
   return (
-    <div className="space-y-4">
+    <ul className="space-y-4">
       {productsInCart.map((product) => (
-        <div
+        <li
           key={`${product.id}-${product.size}`}
-          className="group border-surface-highest bg-surface-low relative flex flex-col gap-4 rounded-xl border p-4 shadow-md transition-all sm:flex-row sm:items-center sm:justify-between"
+          className="card-muted flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between"
         >
           <div className="flex items-center space-x-4">
             <div className="bg-surface-highest relative h-24 w-24 flex-shrink-0 overflow-hidden rounded-lg">
@@ -46,7 +68,7 @@ export const ProductsInCart = () => {
                 src={resolveImageUrl(product.image)}
                 width={100}
                 height={100}
-                alt={product.title}
+                alt=""
                 className="h-full w-full object-cover"
               />
             </div>
@@ -59,9 +81,7 @@ export const ProductsInCart = () => {
                 {product.title}
               </Link>
               <div className="mt-1 flex items-center space-x-2">
-                <span className="bg-primary-fixed text-on-primary-fixed rounded-full px-2.5 py-0.5 text-[10px] font-extrabold">
-                  Talla: {product.size}
-                </span>
+                <span className="badge-neutral">Talla {product.size}</span>
                 <span className="text-on-surface-variant text-xs font-bold">{currencyFormat(product.price)} /ud</span>
               </div>
             </div>
@@ -70,6 +90,7 @@ export const ProductsInCart = () => {
           <div className="border-surface-highest flex items-center justify-between gap-4 border-t pt-3 sm:border-0 sm:pt-0">
             <QuantitySelector
               quantity={product.quantity}
+              label={`Cantidad de ${product.title}, talla ${product.size}`}
               onQuantityChanged={(quantity) => updateProductQuantity(product, quantity)}
             />
 
@@ -79,16 +100,20 @@ export const ProductsInCart = () => {
               </span>
 
               <button
+                type="button"
                 onClick={() => removeProduct(product)}
-                className="border-surface-highest text-on-surface-variant flex h-9 w-9 items-center justify-center rounded-lg border transition-colors hover:border-red-500 hover:bg-red-950/40 hover:text-red-400"
-                aria-label="Eliminar producto"
+                className="icon-btn border-surface-highest text-on-surface-variant hover:border-danger hover:bg-danger-container hover:text-danger border"
+                aria-label={`Eliminar ${product.title}, talla ${product.size}`}
               >
-                <IoTrashOutline className="h-5 w-5" />
+                <IoTrashOutline
+                  className="h-5 w-5"
+                  aria-hidden="true"
+                />
               </button>
             </div>
           </div>
-        </div>
+        </li>
       ))}
-    </div>
+    </ul>
   )
 }

@@ -2,7 +2,8 @@ export const revalidate = 60
 
 import { getPaginatedProductWithImages } from '@/modules/products/controller/productActions'
 import { notFound, redirect } from 'next/navigation'
-import { GENDERS, type Gender } from '@/modules/products/domain'
+import { GENDER_LABELS, GENDERS, type Gender } from '@/modules/products/domain'
+import Link from 'next/link'
 import { Pagination } from '@/modules/shared/ui/components'
 import { ProductGrid } from '@/modules/products/ui/components'
 import { titleFont } from '@/modules/config/fonts'
@@ -73,6 +74,7 @@ export default async function CategoryIdPage({ params, searchParams }: Props) {
       {/* Category Dynamic Hero Section */}
       <section className="category-hero-height bg-surface-low relative w-full overflow-hidden">
         <div
+          aria-hidden="true"
           className="h-full w-full bg-cover bg-center"
           style={{ backgroundImage: `url('${currentMeta.bgImage}')` }}
         />
@@ -80,36 +82,38 @@ export default async function CategoryIdPage({ params, searchParams }: Props) {
         <div className="from-surface via-surface/70 absolute inset-0 bg-gradient-to-r to-transparent" />
 
         <div className="app-container absolute right-0 bottom-0 left-0 p-6 sm:p-10">
-          <span className="bg-primary-fixed text-on-primary-fixed inline-block rounded-full px-3 py-1 text-[10px] font-extrabold tracking-widest uppercase">
-            {currentMeta.tag}
-          </span>
+          <span className="badge-brand">{currentMeta.tag}</span>
           <h1 className={`${titleFont.className} mt-2 text-3xl font-black text-white sm:text-5xl`}>
             {currentMeta.title}
           </h1>
-          <p className="text-on-surface-variant mt-1 max-w-xl text-xs font-medium sm:text-sm">{currentMeta.subtitle}</p>
+          <p className="text-on-surface-variant mt-1 max-w-xl text-sm font-medium">{currentMeta.subtitle}</p>
         </div>
       </section>
 
       {/* Main Container Standardized Width */}
       <div className="app-container space-y-8">
-        {/* Horizontal Category Filters */}
-        <div className="no-scrollbar flex items-center space-x-2 overflow-x-auto pb-2">
-          <button className="bg-primary-fixed text-on-primary-fixed flex-none rounded-full px-5 py-2 text-xs font-extrabold">
-            Todo
-          </button>
-          <button className="border-surface-highest bg-surface-container text-on-surface hover:border-primary-fixed flex-none rounded-full border px-5 py-2 text-xs font-extrabold">
-            Palas
-          </button>
-          <button className="border-surface-highest bg-surface-container text-on-surface hover:border-primary-fixed flex-none rounded-full border px-5 py-2 text-xs font-extrabold">
-            Zapatillas
-          </button>
-          <button className="border-surface-highest bg-surface-container text-on-surface hover:border-primary-fixed flex-none rounded-full border px-5 py-2 text-xs font-extrabold">
-            Textil
-          </button>
-          <button className="border-surface-highest bg-surface-container text-on-surface hover:border-primary-fixed flex-none rounded-full border px-5 py-2 text-xs font-extrabold">
-            Accesorios
-          </button>
-        </div>
+        <nav aria-label="Colecciones">
+          <ul className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-2">
+            {GENDERS.map((item) => {
+              const isActive = item === gender
+              return (
+                <li key={item}>
+                  <Link
+                    href={`/gender/${item}`}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={
+                      isActive
+                        ? 'bg-primary-fixed text-on-primary-fixed inline-flex min-h-11 flex-none items-center rounded-full px-5 text-xs font-extrabold'
+                        : 'border-surface-highest bg-surface-container text-on-surface hover:border-primary-fixed inline-flex min-h-11 flex-none items-center rounded-full border px-5 text-xs font-extrabold transition-colors'
+                    }
+                  >
+                    {GENDER_LABELS[item]}
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        </nav>
 
         {/* Product Catalog Grid */}
         <ProductGrid products={products} />
