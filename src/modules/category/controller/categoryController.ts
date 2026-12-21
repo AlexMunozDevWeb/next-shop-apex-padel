@@ -1,17 +1,9 @@
-import { Category, GetCategoryOrderBy } from '../domain'
-import { categoryRepository } from '../infra'
-import { iCategoryRepository } from '../infra/iCategoryRepository'
+import type { Category, GetCategoryOrderBy, iCategoryRepository } from '../domain'
 
-interface iCategoryController {
+export interface iCategoryController {
   getCategories: (query: GetCategoryOrderBy) => Promise<Category[]>
 }
 
-const iCategoryController = (api: iCategoryRepository): iCategoryRepository => ({
-  getCategories: async (query) => {
-    return api.getCategories(query)
-  },
+export const CategoryController = (repo: iCategoryRepository): iCategoryController => ({
+  getCategories: (query) => repo.getCategories(query),
 })
-
-export const implementCategoryController = () => {
-  return iCategoryController(categoryRepository)
-}

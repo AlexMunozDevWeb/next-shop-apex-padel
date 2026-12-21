@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ProductController } from './productController'
-import type { iProductRepository } from '../infra'
+import type { iProductRepository } from '../domain'
 import type { SessionProvider } from '@/modules/user/domain'
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
@@ -83,7 +83,21 @@ describe('ProductController', () => {
       const result = await controller.createUpdateProduct(formData)
 
       expect(result.ok).toBe(true)
-      expect(repo.createUpdateProduct).toHaveBeenCalledWith(formData)
+      expect(repo.createUpdateProduct).toHaveBeenCalledWith(
+        expect.objectContaining({ slug: 'raqueta-pro', price: 199.99, sizes: ['M', 'L'], tags: ['raqueta'] }),
+        []
+      )
+    })
+
+    it('rechaza tallas desconocidas en lugar de descartarlas', async () => {
+      const controller = ProductController(repo, sessionProvider({ id: 'admin-1', role: 'admin' }))
+      const formData = buildFormData()
+      formData.set('sizes', 'M,ENORME')
+
+      const result = await controller.createUpdateProduct(formData)
+
+      expect(result.ok).toBe(false)
+      expect(repo.createUpdateProduct).not.toHaveBeenCalled()
     })
   })
 

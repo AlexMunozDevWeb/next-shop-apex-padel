@@ -1,7 +1,7 @@
 import { prisma } from '@/modules/shared/lib/prisma'
 import { logger } from '@/modules/shared/lib/logger'
 import { AppError } from '@/modules/shared/domain'
-import { iCategoryRepository } from './iCategoryRepository'
+import type { iCategoryRepository } from '../domain'
 import { GetCategoryOrderBy } from '../domain'
 
 export const categoryRepository: iCategoryRepository = {

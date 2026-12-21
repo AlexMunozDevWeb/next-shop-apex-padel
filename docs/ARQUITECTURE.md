@@ -115,7 +115,7 @@ modules/<dominio>/
 ### Ejemplos concretos
 
 - **Regla de negocio en dominio:** `calculateOrderTotals` y `countItemsInOrder` en `order/domain/Order.ts`; `canManageUsers` en `user/domain/authorization.ts`.
-- **Puerto:** `iOrderRepository` en `order/infra/iOrderRepository.ts`.
+- **Puerto:** `iOrderRepository` en `order/domain/iOrderRepository.ts` (los puertos viven en el dominio).
 - **Adaptador:** `orderRepository` (Prisma, con transacción) en `order/infra/orderRepository.ts`.
 - **Adaptador de entrada:** `serverOrderController` + `orderActions` en `order/controller/`.
 
@@ -193,16 +193,19 @@ Ejemplo canónico (`products`), representativo del patrón común:
 products/
 ├── domain/
 │   ├── Product.ts              # Tipos: Product, ProductWithImages, Gender, Size (sin Prisma)
+│   ├── productInput.ts         # Reglas de entrada: productInputSchema, normalizeSlug, parseTags
 │   ├── imageUrl.ts             # resolveImageUrl(): única fuente de verdad de rutas de imagen
+│   ├── iProductRepository.ts   # PUERTO (contrato)
 │   └── index.ts                # Barrel
 ├── infra/
-│   ├── dto/                    # DTOs de ORM (ProductDto) y su mapper
-│   ├── iProductRepository.ts   # PUERTO (contrato)
+│   ├── dto/                    # DTOs de ORM (ProductDto)
+│   ├── productMapper.ts        # DTO → dominio
+│   ├── cloudinaryImages.ts     # Subida/borrado de imágenes (Cloudinary)
 │   ├── productRepository.ts    # ADAPTADOR (Prisma + Cloudinary)
 │   └── index.ts
 ├── controller/
 │   ├── productController.ts    # Controller puro (puerto + SessionProvider inyectados)
-│   ├── serverProductController.ts  # Composition root + validación Zod + revalidatePath
+│   ├── serverProductController.ts  # Composition root (inyecta repositorio y sesión)
 │   ├── productActions.ts           # Server Actions ('use server')
 │   └── index.ts
 └── ui/
@@ -224,7 +227,7 @@ export const serverProductController = (): iProductController => {
 }
 ```
 
-Esto desacopla el controller de la implementación concreta y facilita el testing (basta inyectar un repositorio falso). El mismo patrón aparece en `AddressController`, `ServerCountryController`, `categoryController`, `OrderController`, `PaymentController`, `AuthController` y `UserController`.
+Esto desacopla el controller de la implementación concreta y facilita el testing (basta inyectar un repositorio falso). El mismo patrón aparece en todos los módulos: `<Dominio>Controller` (puro, en `<dominio>Controller.ts`) y `server<Dominio>Controller()` (composition root, en `server<Dominio>Controller.ts`): `AddressController`, `CountryController`, `CategoryController`, `OrderController`, `PaymentController`, `AuthController` y `UserController`.
 
 ### Inyección de la sesión (`SessionProvider`)
 
@@ -249,18 +252,19 @@ Ventajas:
 
 ## 7. Puertos y adaptadores
 
-| Dominio  | Puerto (contrato)        | Adaptador(es)             | Tecnología             |
-| -------- | ------------------------ | ------------------------- | ---------------------- |
-| products | `iProductRepository`     | `productRepository`       | Prisma + Cloudinary    |
-| order    | `iOrderRepository`       | `orderRepository`         | Prisma (transacciones) |
-| payments | `iPaymentRepository`     | `paymentRepository`       | Prisma + REST PayPal   |
-| address  | `iAddressRepository`     | `addressRepository`       | Prisma                 |
-| country  | `iCountryRepository`     | `countryRepository`       | Prisma                 |
-| category | `iCategoryRepository`    | `categoryRepository`      | Prisma                 |
-| user     | `iUserRepository`        | `userRepository`          | Prisma                 |
-| auth     | `iAuthRepository`        | `authRepository`          | NextAuth + bcryptjs    |
-| auth     | `iCredentialsRepository` | `credentialsRepository`   | Prisma + bcryptjs      |
-| user     | `SessionProvider`        | `nextAuthSessionProvider` | NextAuth               |
+| Dominio  | Puerto (contrato)        | Adaptador(es)             | Tecnología              |
+| -------- | ------------------------ | ------------------------- | ----------------------- |
+| products | `iProductRepository`     | `productRepository`       | Prisma + Cloudinary     |
+| order    | `iOrderRepository`       | `orderRepository`         | Prisma (transacciones)  |
+| payments | `iPaymentRepository`     | `paymentRepository`       | Prisma                  |
+| payments | `iPaymentGateway`        | `paypalGateway`           | REST PayPal (Orders v2) |
+| address  | `iAddressRepository`     | `addressRepository`       | Prisma                  |
+| country  | `iCountryRepository`     | `countryRepository`       | Prisma                  |
+| category | `iCategoryRepository`    | `categoryRepository`      | Prisma                  |
+| user     | `iUserRepository`        | `userRepository`          | Prisma                  |
+| auth     | `iAuthRepository`        | `authRepository`          | NextAuth + bcryptjs     |
+| auth     | `iCredentialsRepository` | `credentialsRepository`   | Prisma + bcryptjs       |
+| user     | `SessionProvider`        | `nextAuthSessionProvider` | NextAuth                |
 
 ### Convención de nombres
 

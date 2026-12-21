@@ -11,7 +11,7 @@ export const deleteProductImage = async (imageId: number, imageUrl: string) => {
   return serverProductController().deleteProductImage(imageId, imageUrl)
 }
 
-export const getProductoBySlug = async (slug: string) => {
+export const getProductBySlug = async (slug: string) => {
   return serverProductController().getProductBySlug(slug)
 }
 

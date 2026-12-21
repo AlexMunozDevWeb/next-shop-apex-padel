@@ -1,25 +1,15 @@
-import { auth } from '@/auth'
-import { AddressForm } from '../../../../modules/address/ui/components/AddressForm'
-import { implementServerCountryController } from '@/modules/country/controller/ServerCountryController'
-import { implementServerAddressController } from '@/modules/address/controller/AddressController'
+import { AddressForm } from '@/modules/address/ui/components/AddressForm'
+import { serverCountryController } from '@/modules/country/controller/serverCountryController'
+import { serverAddressController } from '@/modules/address/controller/serverAddressController'
 import { titleFont } from '@/modules/config/fonts'
 
 export default async function AddressPage() {
-  const { getCountries } = implementServerCountryController()
+  // El layout de checkout ya exige sesión; el controller toma el usuario de ella.
+  // Se lee primero para que la página sea dinámica antes de consultar países.
+  const userAddress = (await serverAddressController().getUserAddress()) ?? undefined
+
+  const { getCountries } = serverCountryController()
   const countries = await getCountries({ orderBy: 'asc' })
-
-  const session = await auth()
-
-  if (!session?.user) {
-    return (
-      <div className="app-container text-on-surface py-16 text-center">
-        <h3 className="text-2xl font-bold">500 - No hay sesión de usuario activa.</h3>
-      </div>
-    )
-  }
-
-  const { getUserAddress } = implementServerAddressController()
-  const userAddress = (await getUserAddress(session.user.id)) ?? undefined
 
   return (
     <div className="app-container space-y-8 pb-16">

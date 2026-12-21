@@ -16,6 +16,6 @@ export const getOrdersByUser = async () => {
   return serverOrderController().getOrdersByUser()
 }
 
-export const getPaginatedOrders = async () => {
-  return serverOrderController().getPaginatedOrders()
+export const getPaginatedOrders = async (page?: number) => {
+  return serverOrderController().getPaginatedOrders(page)
 }

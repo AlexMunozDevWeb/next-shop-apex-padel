@@ -144,14 +144,7 @@ export default async function OrderIdPage({ params }: Props) {
 
             {/* PayPal Button or Status */}
             <div className="pt-2">
-              {order?.isPaid ? (
-                <OrderStatus isPaid={order?.isPaid ?? false} />
-              ) : (
-                <PayPalButton
-                  amount={order!.total}
-                  orderId={order!.id}
-                />
-              )}
+              {order?.isPaid ? <OrderStatus isPaid={order?.isPaid ?? false} /> : <PayPalButton orderId={order!.id} />}
             </div>
           </div>
         </div>

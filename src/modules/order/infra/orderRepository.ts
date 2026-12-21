@@ -1,19 +1,20 @@
 import { prisma } from '@/modules/shared/lib/prisma'
 import { logger } from '@/modules/shared/lib/logger'
-import { AppError } from '@/modules/shared/domain'
+import { AppError, toErrorResult } from '@/modules/shared/domain'
 import { calculateOrderTotals, countItemsInOrder } from '../domain'
-import { iOrderRepository } from './iOrderRepository'
+import type { iOrderRepository } from '../domain'
 
 export const orderRepository: iOrderRepository = {
   placeOrder: async (userId, productIds, address) => {
-    const products = await prisma.product.findMany({
-      where: { id: { in: productIds.map((p) => p.productId) } },
-    })
-
-    const itemsInOrder = countItemsInOrder(productIds)
-    const { subTotal, tax, total } = calculateOrderTotals(productIds, products)
-
     try {
+      const products = await prisma.product.findMany({
+        where: { id: { in: productIds.map((p) => p.productId) } },
+      })
+
+      // Lanza AppError(NOT_FOUND) si alguna línea apunta a un producto inexistente.
+      const itemsInOrder = countItemsInOrder(productIds)
+      const { subTotal, tax, total } = calculateOrderTotals(productIds, products)
+
       const prismaTx = await prisma.$transaction(async (tx) => {
         const updatedProductsPromises = products.map((product) => {
           const productQuantity = productIds
@@ -75,14 +76,11 @@ export const orderRepository: iOrderRepository = {
         return { order, orderAddress, updatedProducts }
       })
 
-      return { ok: true, order: prismaTx.order, prismaTx }
+      return { ok: true, order: { id: prismaTx.order.id } }
     } catch (error) {
       logger.withError('placeOrder falló', error, { userId })
 
-      return {
-        ok: false,
-        message: error instanceof AppError ? error.message : 'Ocurrió un error inesperado al crear el pedido',
-      }
+      return toErrorResult(error, 'Ocurrió un error inesperado al crear el pedido')
     }
   },
 
@@ -130,6 +128,7 @@ export const orderRepository: iOrderRepository = {
     try {
       const orders = await prisma.order.findMany({
         where: { userId },
+        orderBy: { createdAt: 'desc' },
         include: {
           OrderAddress: { select: { firstName: true, lastName: true } },
         },
@@ -143,18 +142,23 @@ export const orderRepository: iOrderRepository = {
     }
   },
 
-  getPaginatedOrders: async () => {
+  getPaginatedOrders: async ({ page, pageSize }) => {
     try {
-      const orders = await prisma.order.findMany({
-        orderBy: { createdAt: 'desc' },
-        include: {
-          OrderAddress: { select: { firstName: true, lastName: true } },
-        },
-      })
+      const [orders, total] = await Promise.all([
+        prisma.order.findMany({
+          orderBy: { createdAt: 'desc' },
+          skip: (page - 1) * pageSize,
+          take: pageSize,
+          include: {
+            OrderAddress: { select: { firstName: true, lastName: true } },
+          },
+        }),
+        prisma.order.count(),
+      ])
 
-      return { ok: true, orders }
+      return { ok: true, orders, totalPages: Math.ceil(total / pageSize) }
     } catch (error) {
-      logger.withError('getPaginatedOrders falló', error)
+      logger.withError('getPaginatedOrders falló', error, { page, pageSize })
 
       return { ok: false, message: 'No se pudieron obtener los pedidos.' }
     }

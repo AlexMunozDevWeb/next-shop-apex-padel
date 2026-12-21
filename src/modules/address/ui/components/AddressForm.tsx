@@ -1,9 +1,8 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import clsx from 'clsx'
 import { useForm } from 'react-hook-form'
-import { useSession } from 'next-auth/react'
 
 import { Address } from '@/modules/address/domain'
 import { Country } from '@/modules/country/domain'
@@ -44,9 +43,7 @@ export const AddressForm = ({ countries, userStoredAddress = {} }: Props) => {
     },
   })
 
-  const { data: session } = useSession({
-    required: true,
-  })
+  const [errorMessage, setErrorMessage] = useState('')
 
   const setAddress = useAddressStore((state) => state.setAddress)
   const address = useAddressStore((state) => state.address)
@@ -61,11 +58,13 @@ export const AddressForm = ({ countries, userStoredAddress = {} }: Props) => {
     const { rememberAddress, ...restAddress } = data
     setAddress(restAddress)
 
-    if (rememberAddress) {
-      await setUserAddressAction(restAddress, session!.user.id)
-    } else {
-      await deleteUserAddressAction(session!.user.id)
+    const result = rememberAddress ? await setUserAddressAction(restAddress) : await deleteUserAddressAction()
+
+    if (!result.ok) {
+      setErrorMessage(result.message)
+      return
     }
+
     router.push('/checkout')
   }
 
@@ -175,6 +174,12 @@ export const AddressForm = ({ countries, userStoredAddress = {} }: Props) => {
           />
         </div>
       </div>
+
+      {errorMessage && (
+        <div className="rounded-xl border border-red-800 bg-red-950/60 p-3.5 text-xs font-semibold text-red-300">
+          {errorMessage}
+        </div>
+      )}
 
       <div className="border-surface-highest flex flex-col space-y-4 border-t pt-4 sm:flex-row sm:items-center sm:justify-between sm:space-y-0">
         <label className="text-on-surface flex cursor-pointer items-center space-x-3 text-xs font-medium">

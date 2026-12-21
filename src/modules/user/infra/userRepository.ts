@@ -1,18 +1,16 @@
 import { prisma } from '@/modules/shared/lib/prisma'
 import { logger } from '@/modules/shared/lib/logger'
-import { iUserRepository } from './iUserRepository'
+import type { iUserRepository } from '../domain'
 
 export const userRepository: iUserRepository = {
-  changeUserRole: async (userId: string, role: string) => {
+  changeUserRole: async (userId, role) => {
     try {
-      const newRole = role === 'admin' ? 'admin' : 'user'
-
       await prisma.user.update({
         where: {
           id: userId,
         },
         data: {
-          role: newRole,
+          role,
         },
       })
 

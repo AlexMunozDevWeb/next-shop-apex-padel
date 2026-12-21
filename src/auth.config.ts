@@ -1,4 +1,6 @@
 import type { NextAuthConfig } from 'next-auth'
+// Import directo: el proxy no necesita el resto del dominio de auth.
+import { getRouteAccess } from '@/modules/auth/domain/routeAccess'
 
 /**
  * Configuración de Auth.js compartida entre el proxy y la aplicación.
@@ -17,7 +19,20 @@ export const authConfig: NextAuthConfig = {
   },
   providers: [],
   callbacks: {
-    authorized() {
+    /**
+     * Primera barrera de acceso, en el proxy. Los controllers vuelven a
+     * comprobar sesión y rol (leído de la BD) en cada operación.
+     */
+    authorized({ auth, request: { nextUrl } }) {
+      const access = getRouteAccess(nextUrl.pathname)
+
+      if (access === 'public') return true
+      if (!auth?.user) return false // redirige a pages.signIn
+
+      if (access === 'admin' && auth.user.role !== 'admin') {
+        return Response.redirect(new URL('/', nextUrl))
+      }
+
       return true
     },
     jwt({ token, user }) {

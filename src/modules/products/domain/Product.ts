@@ -65,5 +65,3 @@ export interface ProductImage {
   url: string
   productId: string
 }
-
-export type Type = 'shirts' | 'pants' | 'hoodies' | 'hats'

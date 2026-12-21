@@ -1,6 +1,6 @@
 import Link from 'next/link'
-import { ProductsInCart } from '../../../../modules/payments/ui/components/ProductsInCart'
-import { PlaceOrder } from '../../../../modules/payments/ui/components/PlaceOrder'
+import { ProductsInCheckout } from '@/modules/payments/ui/components/ProductsInCheckout'
+import { PlaceOrder } from '@/modules/payments/ui/components/PlaceOrder'
 import { titleFont } from '@/modules/config/fonts'
 import { IoPencilOutline } from 'react-icons/io5'
 
@@ -33,7 +33,7 @@ export default function CheckoutPage() {
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         <div className="lg:col-span-7">
-          <ProductsInCart />
+          <ProductsInCheckout />
         </div>
 
         <div className="lg:col-span-5">

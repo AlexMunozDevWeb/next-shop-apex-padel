@@ -1,7 +1,7 @@
 import { prisma } from '@/modules/shared/lib/prisma'
 import { logger } from '@/modules/shared/lib/logger'
 import { AppError } from '@/modules/shared/domain'
-import { iCountryRepository } from './iCountryRepository'
+import type { iCountryRepository } from '../domain'
 import { GetCountryOrderBy } from '../domain'
 
 export const countryRepository: iCountryRepository = {

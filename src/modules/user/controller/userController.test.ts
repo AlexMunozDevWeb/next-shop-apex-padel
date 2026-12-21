@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { UserController } from './userController'
-import type { iUserRepository } from '../infra'
+import type { iUserRepository } from '../domain'
 import type { SessionProvider } from '../domain'
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
@@ -82,6 +82,24 @@ describe('UserController', () => {
 
       expect(result.ok).toBe(true)
       expect(repo.changeUserRole).toHaveBeenCalledWith('user-2', 'admin')
+    })
+
+    it('rechaza roles desconocidos', async () => {
+      const controller = UserController(repo, sessionProvider({ id: 'admin-1', role: 'admin' }))
+
+      const result = await controller.changeUserRole('user-2', 'superadmin')
+
+      expect(result.ok).toBe(false)
+      expect(repo.changeUserRole).not.toHaveBeenCalled()
+    })
+
+    it('impide que un admin se quite el rol a sí mismo', async () => {
+      const controller = UserController(repo, sessionProvider({ id: 'admin-1', role: 'admin' }))
+
+      const result = await controller.changeUserRole('admin-1', 'user')
+
+      expect(result.ok).toBe(false)
+      expect(repo.changeUserRole).not.toHaveBeenCalled()
     })
   })
 })

@@ -1,26 +1,9 @@
-import { revalidatePath } from 'next/cache'
-import type { PaymentResult } from '../domain'
-import { iPaymentRepository, paymentRepository } from '../infra'
-
-export interface iPaymentController {
-  setTransactionId: (orderId: string, transactionId: string) => Promise<PaymentResult>
-  paypalCheckPayment: (paypalTransactionId: string) => Promise<PaymentResult>
-}
-
-const PaymentController = (repo: iPaymentRepository): iPaymentController => ({
-  setTransactionId: (orderId, transactionId) => repo.setTransactionId(orderId, transactionId),
-
-  paypalCheckPayment: async (paypalTransactionId) => {
-    const result = await repo.paypalCheckPayment(paypalTransactionId)
-
-    if (result.ok) {
-      revalidatePath(`/orders/${paypalTransactionId}`)
-    }
-
-    return result
-  },
-})
+import { nextAuthSessionProvider } from '@/modules/user/infra'
+import { paymentRepository, paypalGateway } from '../infra'
+import { PaymentController, type iPaymentController } from './paymentController'
 
 export const serverPaymentController = (): iPaymentController => {
-  return PaymentController(paymentRepository)
+  return PaymentController(paymentRepository, paypalGateway, nextAuthSessionProvider)
 }
+
+export type { iPaymentController }

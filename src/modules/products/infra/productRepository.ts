@@ -1,116 +1,71 @@
 import { prisma } from '@/modules/shared/lib/prisma'
 import { logger } from '@/modules/shared/lib/logger'
-import { AppError } from '@/modules/shared/domain'
-import { v2 as cloudinary } from 'cloudinary'
-import type { Gender as PrismaGender, Size as PrismaSize } from '@/generated/prisma/client'
-import { GENDERS, SIZES, type Gender } from '../domain'
-import { iProductRepository } from './iProductRepository'
+import { isUniqueConstraintError } from '@/modules/shared/lib/prismaErrors'
+import { AppError, toErrorResult } from '@/modules/shared/domain'
+import type { iProductRepository } from '../domain'
 import { buildProductWithImages } from './productMapper'
-
-cloudinary.config(process.env.CLOUDINARY_URL ?? '')
-
-const isGender = (value: string): value is Gender => (GENDERS as readonly string[]).includes(value)
-
-const isSize = (value: string): value is PrismaSize => (SIZES as readonly string[]).includes(value)
+import { destroyImages, uploadImages } from './cloudinaryImages'
 
 export const productRepository: iProductRepository = {
-  createUpdateProduct: async (formData) => {
-    const data = Object.fromEntries(formData)
+  createUpdateProduct: async (input, images) => {
+    const { id, ...data } = input
 
-    const id = data.id as string | undefined
-    const title = data.title as string
-    let slug = data.slug as string
-    const description = data.description as string
-    const price = Number(data.price)
-    const inStock = Number(data.inStock)
-    const categoryId = data.categoryId as string
-    const tags = data.tags as string
-    const rawGender = data.gender as string
-    const rawSizes = (data.sizes as string)
-      .split(',')
-      .map((size) => size.trim())
-      .filter(Boolean)
+    // Las subidas externas van fuera de la transacción para no mantenerla
+    // abierta durante llamadas de red.
+    const uploaded = images.length > 0 ? await uploadImages(images) : []
 
-    slug = slug.toLowerCase().replace(/ /g, '-').trim()
+    if (!uploaded) {
+      return { ok: false, message: 'No se pudieron cargar todas las imágenes, no se guardó el producto' }
+    }
 
     try {
-      if (!isGender(rawGender)) {
-        throw new AppError('VALIDATION_ERROR', `Género inválido: ${rawGender}`)
-      }
+      const productData = { ...data, sizes: { set: data.sizes }, tags: { set: data.tags } }
 
-      const gender = rawGender as PrismaGender
-      const sizes = rawSizes.filter(isSize) as PrismaSize[]
-
-      const prismaTx = await prisma.$transaction(async (tx) => {
-        const tagsArray = tags.split(',').map((tag) => tag.trim().toLowerCase())
-
-        const productData = {
-          title,
-          slug,
-          description,
-          price,
-          inStock,
-          categoryId,
-          sizes: { set: sizes },
-          tags: { set: tagsArray },
-          gender,
-        }
-
-        const product = id
+      const product = await prisma.$transaction(async (tx) => {
+        const saved = id
           ? await tx.product.update({ where: { id }, data: productData })
           : await tx.product.create({ data: productData })
 
-        const files = formData.getAll('images').filter((entry): entry is File => entry instanceof File)
-
-        if (files.length > 0) {
-          const images = await uploadImages(files)
-
-          if (images.length !== files.length) {
-            throw new AppError('EXTERNAL_ERROR', 'No se pudieron cargar todas las imágenes, se deshizo el cambio')
-          }
-
+        if (uploaded.length > 0) {
           await tx.productImage.createMany({
-            data: images.map((url) => ({
-              url,
-              productId: product.id,
-            })),
+            data: uploaded.map((url) => ({ url, productId: saved.id })),
           })
         }
 
-        return { product }
+        return saved
       })
 
-      return { ok: true, product: prismaTx.product, slug }
+      return { ok: true, product: { id: product.id, slug: product.slug }, slug: product.slug }
     } catch (error) {
-      logger.withError('createUpdateProduct falló', error, { id, slug })
+      await destroyImages(uploaded)
 
-      return {
-        ok: false,
-        message: error instanceof AppError ? error.message : 'No se pudo actualizar/crear el producto',
+      if (isUniqueConstraintError(error)) {
+        logger.warn('createUpdateProduct: slug duplicado', { id, slug: data.slug })
+        return { ok: false, message: `Ya existe un producto con el slug "${data.slug}"` }
       }
+
+      logger.withError('createUpdateProduct falló', error, { id, slug: data.slug })
+      return toErrorResult(error, 'No se pudo actualizar/crear el producto')
     }
   },
 
   deleteProductImage: async (imageId, imageUrl) => {
     if (!imageUrl.startsWith('http')) {
-      return { ok: false, error: 'No se pueden borrar imagenes de FS' }
+      return { ok: false, message: 'No se pueden borrar imágenes estáticas del proyecto' }
     }
 
-    const imageName = imageUrl.split('/').pop()?.split('.')[0] ?? ''
-
     try {
-      await cloudinary.uploader.destroy(imageName)
+      // Primero la base de datos: si falla, la imagen sigue existiendo en ambos sitios.
       const deletedImage = await prisma.productImage.delete({
         where: { id: imageId },
-        select: {
-          product: { select: { slug: true } },
-        },
+        select: { url: true, product: { select: { slug: true } } },
       })
+
+      await destroyImages([deletedImage.url])
 
       return { ok: true, slug: deletedImage.product.slug }
     } catch (error) {
       logger.withError('deleteProductImage falló', error, { imageId })
-
       return { ok: false, message: 'No se pudo eliminar la imagen' }
     }
   },
@@ -176,25 +131,4 @@ export const productRepository: iProductRepository = {
       throw new AppError('INTERNAL_ERROR', 'Error al obtener el catálogo de productos', { cause: error })
     }
   },
-}
-
-const uploadImages = async (images: File[]): Promise<string[]> => {
-  const uploads = await Promise.all(
-    images.map(async (image) => {
-      try {
-        const buffer = await image.arrayBuffer()
-        const base64Image = Buffer.from(buffer).toString('base64')
-        const mimeType = image.type || 'image/png'
-        const result = await cloudinary.uploader.upload(`data:${mimeType};base64,${base64Image}`)
-
-        return result.secure_url
-      } catch (error) {
-        logger.withError('No se pudo subir una imagen a Cloudinary', error, { name: image.name })
-
-        return null
-      }
-    })
-  )
-
-  return uploads.filter((url): url is string => Boolean(url))
 }

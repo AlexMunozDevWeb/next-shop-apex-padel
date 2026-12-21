@@ -1,6 +1,6 @@
 import { prisma } from '@/modules/shared/lib/prisma'
 import { logger } from '@/modules/shared/lib/logger'
-import type { iCredentialsRepository } from './iCredentialsRepository'
+import type { iCredentialsRepository } from '../domain'
 
 export const credentialsRepository: iCredentialsRepository = {
   findByEmail: async (email) => {

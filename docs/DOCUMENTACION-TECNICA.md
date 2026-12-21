@@ -420,18 +420,19 @@ Integración basada en `@paypal/react-paypal-js` y llamadas REST a la API de Pay
 
 - `src/modules/payments/ui/providers/Provider.tsx`: envuelve la app con `PayPalScriptProvider` (`intent: 'capture'`, `currency: 'EUR'`) y `SessionProvider` de NextAuth.
 - `src/modules/payments/ui/components/PayPalButton.tsx`:
-  - `createOrder`: crea la orden en PayPal con `invoice_id = order.id`, importe redondeado a 2 decimales, y persiste el `transactionId` vía `setTransactionId`.
+  - `createOrder`: llama a la server action `createPayPalOrder(orderId)`. El cliente **no** envía importe ni moneda.
   - `onApprove`: captura el pago y llama a `paypalCheckPayment(details.id)`.
 
 ### Servidor
 
-`src/modules/payments/infra/paymentRepository.ts`:
+`PaymentController` (`payments/controller/paymentController.ts`) recibe el puerto de persistencia (`iPaymentRepository`), el de la pasarela (`iPaymentGateway`, implementado por `paypalGateway`) y el `SessionProvider`:
 
-- `setTransactionId(orderId, transactionId)`: guarda el `transactionId` en la orden.
-- `paypalCheckPayment(paypalTransactionId)`:
-  1. Obtiene un **Bearer token** (`getPayPalBearerToken`) mediante Basic Auth con `NEXT_PUBLIC_PAYPAL_CLIENT_ID` y `PAYPAL_SECRET`.
-  2. Consulta la orden en PayPal (`verifyPayPalPayment`).
-  3. Verifica que `status === 'COMPLETED'` y, si procede, marca la orden como pagada (`isPaid = true`, `paidAt = new Date()`).
+- `createPayPalOrder(orderId)`: exige sesión, carga el pedido acotado al usuario (salvo admin), rechaza pedidos ya pagados, crea el pedido en PayPal con el **total guardado en BD** (`invoice_id = order.id`) y persiste el `transactionId`.
+- `paypalCheckPayment(transactionId)`:
+  1. Exige sesión y consulta el pedido en PayPal.
+  2. Carga el pedido de `invoice_id` acotado al usuario; si ya está pagado, responde `ok` (idempotente).
+  3. `validateCapturedPayment` (dominio) comprueba transacción, estado `COMPLETED`, importe y moneda.
+  4. Marca el pedido como pagado e invalida `/orders/[id]`.
 
 > Los endpoints se configuran con `PAYPAL_OAUTH_URL` y `PAYPAL_ORDERS_URL` (por defecto, entorno _sandbox_).
 

@@ -1,8 +1,8 @@
-import { getProductoBySlug } from '@/modules/products/controller/productActions'
+import { getProductBySlug } from '@/modules/products/controller/productActions'
 import { Title } from '@/modules/shared/ui/components'
 import { redirect } from 'next/navigation'
 import { ProductForm } from '../../../../../modules/products/ui/components/product/ProductForm'
-import { implementCategoryController } from '@/modules/category/controller/categoryController'
+import { serverCategoryController } from '@/modules/category/controller/serverCategoryController'
 
 interface Props {
   params: Promise<{ slug: string }>
@@ -11,9 +11,9 @@ interface Props {
 export default async function ProductPage({ params }: Props) {
   const { slug } = await params
 
-  const { getCategories } = implementCategoryController()
+  const { getCategories } = serverCategoryController()
 
-  const [product, categories] = await Promise.all([getProductoBySlug(slug), getCategories({ orderBy: 'asc' })])
+  const [product, categories] = await Promise.all([getProductBySlug(slug), getCategories({ orderBy: 'asc' })])
 
   if (!product && slug !== 'new') {
     redirect('/admin/products')

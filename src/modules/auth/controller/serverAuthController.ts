@@ -1,5 +1,6 @@
-import { AuthResult, LoginFormResult, RegisterResult } from '../domain'
-import { authRepository, iAuthRepository } from '../infra'
+import { parseRegisterInput, type AuthResult, type LoginFormResult, type RegisterResult } from '../domain'
+import type { iAuthRepository } from '../domain'
+import { authRepository } from '../infra'
 
 export interface iAuthController {
   login: (email: string, password: string) => Promise<AuthResult>
@@ -8,11 +9,16 @@ export interface iAuthController {
   registerUser: (name: string, email: string, password: string) => Promise<RegisterResult>
 }
 
-const AuthController = (repo: iAuthRepository): iAuthController => ({
+export const AuthController = (repo: iAuthRepository): iAuthController => ({
   login: (email, password) => repo.login(email, password),
   authenticate: (prevState, formData) => repo.authenticate(prevState, formData),
   logout: () => repo.logout(),
-  registerUser: (name, email, password) => repo.registerUser(name, email, password),
+  registerUser: async (name, email, password) => {
+    const parsed = parseRegisterInput({ name, email, password })
+    if (!parsed.ok) return parsed
+
+    return repo.registerUser(parsed.data.name, parsed.data.email, parsed.data.password)
+  },
 })
 
 export const serverAuthController = (): iAuthController => {

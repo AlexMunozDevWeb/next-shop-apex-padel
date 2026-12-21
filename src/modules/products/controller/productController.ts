@@ -1,39 +1,20 @@
 import { revalidatePath } from 'next/cache'
-import { z } from 'zod'
+import type { z } from 'zod'
 import { canManageUsers } from '@/modules/user/domain'
 import type { SessionProvider } from '@/modules/user/domain'
 import { logger } from '@/modules/shared/lib/logger'
 import {
-  GENDERS,
+  productInputSchema,
   type Gender,
   type PaginatedProductsResult,
   type ProductResult,
   type ProductWithImages,
 } from '../domain'
-import type { iProductRepository } from '../infra'
-
-const productSchema = z.object({
-  id: z.string().uuid().optional().nullable(),
-  title: z.string().min(3).max(255),
-  slug: z.string().min(3).max(255),
-  description: z.string(),
-  price: z.coerce
-    .number()
-    .min(0)
-    .transform((val) => Number(val.toFixed(2))),
-  inStock: z.coerce
-    .number()
-    .min(0)
-    .transform((val) => Number(val.toFixed(0))),
-  categoryId: z.string().uuid(),
-  sizes: z.coerce.string().transform((val) => val.split(',')),
-  tags: z.string(),
-  gender: z.enum(GENDERS),
-})
+import type { DeleteImageResult, iProductRepository } from '../domain'
 
 export interface iProductController {
   createUpdateProduct: (formData: FormData) => Promise<ProductResult>
-  deleteProductImage: (imageId: number, imageUrl: string) => Promise<{ ok: boolean; message?: string; error?: string }>
+  deleteProductImage: (imageId: number, imageUrl: string) => Promise<DeleteImageResult>
   getProductBySlug: (slug: string) => Promise<ProductWithImages | null>
   getStockBySlug: (slug: string) => Promise<number>
   getPaginatedProductWithImages: (options: {
@@ -69,7 +50,7 @@ export const ProductController = (repo: iProductRepository, getSession: SessionP
     }
 
     const data = Object.fromEntries(formData)
-    const productParsed = productSchema.safeParse(data)
+    const productParsed = productInputSchema.safeParse(data)
 
     if (!productParsed.success) {
       logger.warn('createUpdateProduct: payload inválido', {
@@ -79,7 +60,8 @@ export const ProductController = (repo: iProductRepository, getSession: SessionP
       return { ok: false, message: describeValidationError(productParsed.error) }
     }
 
-    const result = await repo.createUpdateProduct(formData)
+    const images = formData.getAll('images').filter((entry): entry is File => entry instanceof File && entry.size > 0)
+    const result = await repo.createUpdateProduct(productParsed.data, images)
 
     if (result.ok && result.slug) {
       revalidatePath('/admin/products')
@@ -99,7 +81,7 @@ export const ProductController = (repo: iProductRepository, getSession: SessionP
 
     const result = await repo.deleteProductImage(imageId, imageUrl)
 
-    if (result.ok && result.slug) {
+    if (result.ok) {
       revalidatePath('/admin/products')
       revalidatePath(`/admin/product/${result.slug}`)
       revalidatePath(`/product/${result.slug}`)

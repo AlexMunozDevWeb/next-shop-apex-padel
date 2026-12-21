@@ -1,7 +1,7 @@
 import { revalidatePath } from 'next/cache'
-import { canManageUsers } from '../domain'
+import { canChangeRole, canManageUsers, isRole } from '../domain'
 import type { GetUsersQuery, SessionProvider, User } from '../domain'
-import type { iUserRepository } from '../infra'
+import type { iUserRepository } from '../domain'
 
 export type ChangeUserResult = { ok: false; message: string } | { ok: true }
 export type PaginatedUsersResult = { ok: false; message: string } | { ok: true; users: User[]; total: number }
@@ -21,11 +21,19 @@ export const UserController = (repo: iUserRepository, getSession: SessionProvide
   changeUserRole: async (userId, role) => {
     const session = await getSession()
 
-    if (!canManageUsers(session?.user.role)) {
+    if (!session || !canManageUsers(session.user.role)) {
       return {
         ok: false,
         message: 'Debe de estar autenticado como admin',
       }
+    }
+
+    if (!isRole(role)) {
+      return { ok: false, message: 'Rol no válido' }
+    }
+
+    if (!canChangeRole(session.user.id, userId, role)) {
+      return { ok: false, message: 'No puedes quitarte el rol de administrador a ti mismo' }
     }
 
     const result = await repo.changeUserRole(userId, role)
