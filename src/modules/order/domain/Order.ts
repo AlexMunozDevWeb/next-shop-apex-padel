@@ -1,5 +1,38 @@
-import type { Size } from '@/modules/products/domain'
+import { z } from 'zod'
+import { SIZES, type Size } from '@/modules/products/domain'
 import { AppError } from '@/modules/shared/domain'
+
+/** Máximo de unidades de una misma línea de pedido. */
+export const MAX_QUANTITY_PER_LINE = 99
+
+const orderItemsSchema = z
+  .array(
+    z.object({
+      productId: z.string().min(1),
+      quantity: z.number().int().min(1).max(MAX_QUANTITY_PER_LINE),
+      size: z.enum(SIZES),
+    })
+  )
+  .min(1, 'El pedido no tiene productos')
+
+/**
+ * Valida las líneas de un pedido recibidas del cliente.
+ *
+ * Rechaza cantidades no enteras, nulas o negativas (que harían aumentar el
+ * stock) y tallas desconocidas.
+ */
+export const parseOrderItems = (
+  input: unknown
+): { ok: true; items: ProductToOrder[] } | { ok: false; message: string } => {
+  const parsed = orderItemsSchema.safeParse(input)
+
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0]
+    return { ok: false, message: `Pedido no válido: ${issue?.message ?? 'datos incorrectos'}` }
+  }
+
+  return { ok: true, items: parsed.data }
+}
 
 export type ProductToOrder = {
   productId: string
@@ -61,7 +94,6 @@ export type OrderResult = {
   ok: boolean
   message?: string
   order?: { id: string }
-  prismaTx?: unknown
 }
 
 export type OrderListResult = {

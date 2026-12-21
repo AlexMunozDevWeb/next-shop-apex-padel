@@ -47,7 +47,10 @@ export const UsersTable = ({ users }: Props) => {
                 <td className="px-6 py-3">
                   <select
                     value={user.role}
-                    onChange={(e) => changeUserRole(user.id, e.target.value)}
+                    onChange={async (e) => {
+                      const result = await changeUserRole(user.id, e.target.value)
+                      if (!result.ok) window.alert(result.message)
+                    }}
                     className="rounded-lg border border-[#e3e2e7] bg-white px-3 py-1.5 text-xs font-bold text-[#1a1b1f] transition-colors focus:border-black focus:outline-none"
                   >
                     <option value="admin">Administrador</option>

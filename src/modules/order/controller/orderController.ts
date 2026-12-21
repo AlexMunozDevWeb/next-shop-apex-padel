@@ -1,11 +1,11 @@
-import type { Address } from '@/modules/address/domain'
+import { parseAddress } from '@/modules/address/domain'
 import { canManageUsers } from '@/modules/user/domain'
 import type { SessionProvider } from '@/modules/user/domain'
 import type { iOrderRepository } from '../infra'
-import type { OrderDetailResult, OrderListResult, OrderResult, ProductToOrder } from '../domain'
+import { parseOrderItems, type OrderDetailResult, type OrderListResult, type OrderResult } from '../domain'
 
 export interface iOrderController {
-  placeOrder: (productIds: ProductToOrder[], address: Address) => Promise<OrderResult>
+  placeOrder: (productIds: unknown, address: unknown) => Promise<OrderResult>
   getOrderById: (id: string) => Promise<OrderDetailResult>
   getOrdersByUser: () => Promise<OrderListResult>
   getPaginatedOrders: () => Promise<OrderListResult>
@@ -26,7 +26,14 @@ export const OrderController = (repo: iOrderRepository, getSession: SessionProvi
       return { ok: false, message: 'No hay sesión de usuario' }
     }
 
-    return repo.placeOrder(userId, productIds, address)
+    // Los datos llegan de una server action: se validan antes de tocar el stock.
+    const items = parseOrderItems(productIds)
+    if (!items.ok) return items
+
+    const parsedAddress = parseAddress(address)
+    if (!parsedAddress.ok) return parsedAddress
+
+    return repo.placeOrder(userId, items.items, parsedAddress.address)
   },
 
   getOrderById: async (id) => {

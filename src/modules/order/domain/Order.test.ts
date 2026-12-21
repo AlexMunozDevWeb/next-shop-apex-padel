@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calculateOrderTotals, countItemsInOrder, TAX_RATE } from './Order'
+import { calculateOrderTotals, countItemsInOrder, MAX_QUANTITY_PER_LINE, parseOrderItems, TAX_RATE } from './Order'
 import { AppError } from '@/modules/shared/domain'
 
 const products = [
@@ -37,5 +37,23 @@ describe('countItemsInOrder', () => {
     ])
 
     expect(count).toBe(5)
+  })
+})
+
+describe('parseOrderItems', () => {
+  it('acepta líneas válidas', () => {
+    expect(parseOrderItems([{ productId: 'p1', quantity: 2, size: 'M' }]).ok).toBe(true)
+  })
+
+  it.each([0, -3, 1.5, MAX_QUANTITY_PER_LINE + 1])('rechaza la cantidad %s', (quantity) => {
+    expect(parseOrderItems([{ productId: 'p1', quantity, size: 'M' }]).ok).toBe(false)
+  })
+
+  it('rechaza tallas desconocidas', () => {
+    expect(parseOrderItems([{ productId: 'p1', quantity: 1, size: 'XXXXL' }]).ok).toBe(false)
+  })
+
+  it('rechaza un pedido vacío', () => {
+    expect(parseOrderItems([]).ok).toBe(false)
   })
 })

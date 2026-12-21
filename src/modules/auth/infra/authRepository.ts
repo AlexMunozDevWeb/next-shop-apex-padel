@@ -3,6 +3,7 @@ import { prisma } from '@/modules/shared/lib/prisma'
 import { logger } from '@/modules/shared/lib/logger'
 import { AuthError } from 'next-auth'
 import bcryptjs from 'bcryptjs'
+import { isUniqueConstraintError } from '@/modules/shared/lib/prismaErrors'
 import { iAuthRepository } from './iAuthRepository'
 
 export const authRepository: iAuthRepository = {
@@ -46,7 +47,7 @@ export const authRepository: iAuthRepository = {
         data: {
           name,
           email: email.toLowerCase(),
-          password: bcryptjs.hashSync(password),
+          password: await bcryptjs.hash(password, 10),
         },
         select: {
           id: true,
@@ -56,6 +57,11 @@ export const authRepository: iAuthRepository = {
       })
       return { ok: true, user, message: 'Usuario creado' }
     } catch (error) {
+      if (isUniqueConstraintError(error)) {
+        logger.warn('registerUser: email ya registrado', { email })
+        return { ok: false, message: 'Ya existe una cuenta con ese email' }
+      }
+
       logger.withError('registerUser falló', error, { email })
       return { ok: false, message: 'No se pudo crear el usuario' }
     }

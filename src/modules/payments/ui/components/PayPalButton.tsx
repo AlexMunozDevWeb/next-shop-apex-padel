@@ -1,18 +1,19 @@
 'use client'
 
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { PayPalButtons, usePayPalScriptReducer } from '@paypal/react-paypal-js'
-import { CreateOrderData, CreateOrderActions, OnApproveActions, OnApproveData } from '@paypal/paypal-js'
-import { paypalCheckPayment, setTransactionId } from '@/modules/payments/controller/paymentActions'
+import type { OnApproveActions, OnApproveData } from '@paypal/paypal-js'
+import { createPayPalOrder, paypalCheckPayment } from '@/modules/payments/controller/paymentActions'
 
 interface Props {
   orderId: string
-  amount: number
 }
 
-export const PayPalButton = ({ orderId, amount }: Props) => {
+export const PayPalButton = ({ orderId }: Props) => {
   const [{ isPending }] = usePayPalScriptReducer()
-
-  const roundedAmount = Math.round(amount * 100) / 100
+  const [errorMessage, setErrorMessage] = useState('')
+  const router = useRouter()
 
   if (isPending) {
     return (
@@ -23,37 +24,40 @@ export const PayPalButton = ({ orderId, amount }: Props) => {
     )
   }
 
-  const createOrder = async (data: CreateOrderData, actions: CreateOrderActions): Promise<string> => {
-    const transactionId = await actions.order.create({
-      intent: 'CAPTURE',
-      purchase_units: [
-        {
-          invoice_id: orderId,
-          amount: {
-            currency_code: 'EUR',
-            value: `${roundedAmount}`,
-          },
-        },
-      ],
-    })
+  // El pedido de PayPal se crea en el servidor con el total del pedido guardado.
+  const createOrder = async (): Promise<string> => {
+    const result = await createPayPalOrder(orderId)
 
-    const { ok } = await setTransactionId(orderId, transactionId)
-    if (!ok) {
-      throw new Error('No se pudo actualizar la orden')
+    if (!result.ok) {
+      setErrorMessage(result.message)
+      throw new Error(result.message)
     }
 
-    return transactionId
+    return result.transactionId
   }
 
   const onApprove = async (data: OnApproveData, actions: OnApproveActions) => {
     const details = await actions.order?.capture()
 
-    if (!details || !details.id) return
-    await paypalCheckPayment(details.id)
+    if (!details?.id) return
+
+    const result = await paypalCheckPayment(details.id)
+
+    if (!result.ok) {
+      setErrorMessage(result.message ?? 'No se pudo verificar el pago')
+      return
+    }
+
+    router.refresh()
   }
 
   return (
-    <div className="relative z-0">
+    <div className="relative z-0 space-y-3">
+      {errorMessage && (
+        <div className="rounded-xl border border-red-800 bg-red-950/60 p-3.5 text-xs font-semibold text-red-300">
+          {errorMessage}
+        </div>
+      )}
       <PayPalButtons
         createOrder={createOrder}
         onApprove={onApprove}

@@ -1,8 +1,8 @@
 import NextAuth from 'next-auth'
 import Credentials from 'next-auth/providers/credentials'
 import bcryptjs from 'bcryptjs'
-import { z } from 'zod'
 import { authConfig } from './auth.config'
+import { credentialsSchema } from '@/modules/auth/domain'
 // Import directo (no el barrel) para evitar un ciclo con `authRepository`.
 import { credentialsRepository } from '@/modules/auth/infra/credentialsRepository'
 
@@ -18,9 +18,7 @@ export const { signIn, signOut, auth, handlers } = NextAuth({
   providers: [
     Credentials({
       async authorize(credentials) {
-        const parsedCredentials = z
-          .object({ email: z.string().email(), password: z.string().min(6) })
-          .safeParse(credentials)
+        const parsedCredentials = credentialsSchema.safeParse(credentials)
 
         if (!parsedCredentials.success) return null
 
@@ -30,7 +28,7 @@ export const { signIn, signOut, auth, handlers } = NextAuth({
 
         if (!user) return null
 
-        if (!bcryptjs.compareSync(password, user.password)) return null
+        if (!(await bcryptjs.compare(password, user.password))) return null
 
         return {
           id: user.id,

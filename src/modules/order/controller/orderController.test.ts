@@ -57,6 +57,23 @@ describe('OrderController', () => {
       expect(result.ok).toBe(true)
       expect(repo.placeOrder).toHaveBeenCalledWith('user-1', [{ productId: 'p1', quantity: 1, size: 'M' }], address)
     })
+
+    it('rechaza cantidades negativas sin tocar el repositorio', async () => {
+      const controller = OrderController(repo, sessionProvider({ id: 'user-1', role: 'user' }))
+
+      const result = await controller.placeOrder([{ productId: 'p1', quantity: -5, size: 'M' }], {
+        firstName: 'Ada',
+        lastName: 'Lovelace',
+        address: 'Calle 1',
+        postalCode: '28001',
+        city: 'Madrid',
+        country: 'es',
+        phone: '600000000',
+      })
+
+      expect(result.ok).toBe(false)
+      expect(repo.placeOrder).not.toHaveBeenCalled()
+    })
   })
 
   describe('getOrderById', () => {

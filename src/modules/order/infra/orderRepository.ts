@@ -6,14 +6,15 @@ import { iOrderRepository } from './iOrderRepository'
 
 export const orderRepository: iOrderRepository = {
   placeOrder: async (userId, productIds, address) => {
-    const products = await prisma.product.findMany({
-      where: { id: { in: productIds.map((p) => p.productId) } },
-    })
-
-    const itemsInOrder = countItemsInOrder(productIds)
-    const { subTotal, tax, total } = calculateOrderTotals(productIds, products)
-
     try {
+      const products = await prisma.product.findMany({
+        where: { id: { in: productIds.map((p) => p.productId) } },
+      })
+
+      // Lanza AppError(NOT_FOUND) si alguna línea apunta a un producto inexistente.
+      const itemsInOrder = countItemsInOrder(productIds)
+      const { subTotal, tax, total } = calculateOrderTotals(productIds, products)
+
       const prismaTx = await prisma.$transaction(async (tx) => {
         const updatedProductsPromises = products.map((product) => {
           const productQuantity = productIds
@@ -75,7 +76,7 @@ export const orderRepository: iOrderRepository = {
         return { order, orderAddress, updatedProducts }
       })
 
-      return { ok: true, order: prismaTx.order, prismaTx }
+      return { ok: true, order: { id: prismaTx.order.id } }
     } catch (error) {
       logger.withError('placeOrder falló', error, { userId })
 
