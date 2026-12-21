@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { UserController } from './userController'
-import type { iUserRepository } from '../infra'
+import type { iUserRepository } from '../domain'
 import type { SessionProvider } from '../domain'
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))

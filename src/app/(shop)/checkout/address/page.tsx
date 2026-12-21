@@ -1,5 +1,5 @@
 import { AddressForm } from '@/modules/address/ui/components/AddressForm'
-import { implementServerCountryController } from '@/modules/country/controller/ServerCountryController'
+import { serverCountryController } from '@/modules/country/controller/serverCountryController'
 import { serverAddressController } from '@/modules/address/controller/serverAddressController'
 import { titleFont } from '@/modules/config/fonts'
 
@@ -8,7 +8,7 @@ export default async function AddressPage() {
   // Se lee primero para que la página sea dinámica antes de consultar países.
   const userAddress = (await serverAddressController().getUserAddress()) ?? undefined
 
-  const { getCountries } = implementServerCountryController()
+  const { getCountries } = serverCountryController()
   const countries = await getCountries({ orderBy: 'asc' })
 
   return (

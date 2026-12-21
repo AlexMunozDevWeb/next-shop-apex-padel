@@ -1,4 +1,4 @@
-import { GetUsersQuery, Role, User } from '../domain'
+import type { GetUsersQuery, Role, User } from '.'
 
 export interface iUserRepository {
   changeUserRole: (userId: string, role: Role) => Promise<{ ok: false; message: string } | { ok: true }>

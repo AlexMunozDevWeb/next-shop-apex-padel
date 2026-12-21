@@ -1,5 +1,5 @@
 import type { Address } from '@/modules/address/domain'
-import type { ProductToOrder, OrderDetailResult, OrderListResult, OrderPageQuery, OrderResult } from '../domain'
+import type { ProductToOrder, OrderDetailResult, OrderListResult, OrderPageQuery, OrderResult } from '.'
 
 export interface iOrderRepository {
   placeOrder: (userId: string, productIds: ProductToOrder[], address: Address) => Promise<OrderResult>

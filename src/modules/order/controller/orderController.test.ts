@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { OrderController } from './orderController'
-import type { iOrderRepository } from '../infra'
+import type { iOrderRepository } from '../domain'
 import type { SessionProvider } from '@/modules/user/domain'
 
 const buildRepo = (): iOrderRepository =>

@@ -10,7 +10,7 @@ import {
   type ProductResult,
   type ProductWithImages,
 } from '../domain'
-import type { DeleteImageResult, iProductRepository } from '../infra'
+import type { DeleteImageResult, iProductRepository } from '../domain'
 
 export interface iProductController {
   createUpdateProduct: (formData: FormData) => Promise<ProductResult>

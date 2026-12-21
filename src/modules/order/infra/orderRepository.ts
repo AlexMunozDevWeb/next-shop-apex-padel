@@ -2,7 +2,7 @@ import { prisma } from '@/modules/shared/lib/prisma'
 import { logger } from '@/modules/shared/lib/logger'
 import { AppError, toErrorResult } from '@/modules/shared/domain'
 import { calculateOrderTotals, countItemsInOrder } from '../domain'
-import { iOrderRepository } from './iOrderRepository'
+import type { iOrderRepository } from '../domain'
 
 export const orderRepository: iOrderRepository = {
   placeOrder: async (userId, productIds, address) => {

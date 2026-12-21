@@ -1,5 +1,6 @@
-import { AuthResult, LoginFormResult, parseRegisterInput, RegisterResult } from '../domain'
-import { authRepository, iAuthRepository } from '../infra'
+import { parseRegisterInput, type AuthResult, type LoginFormResult, type RegisterResult } from '../domain'
+import type { iAuthRepository } from '../domain'
+import { authRepository } from '../infra'
 
 export interface iAuthController {
   login: (email: string, password: string) => Promise<AuthResult>

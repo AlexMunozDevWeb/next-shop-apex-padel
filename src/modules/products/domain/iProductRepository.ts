@@ -1,4 +1,4 @@
-import type { Gender, PaginatedProductsResult, ProductInput, ProductResult, ProductWithImages } from '../domain'
+import type { Gender, PaginatedProductsResult, ProductInput, ProductResult, ProductWithImages } from '.'
 
 export type DeleteImageResult = { ok: true; slug: string } | { ok: false; message: string }
 

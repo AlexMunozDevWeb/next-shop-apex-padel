@@ -7,7 +7,7 @@ import { resolveImageUrl } from '@/modules/products/domain'
 import { currencyFormat } from '@/modules/shared/ui/utils'
 import { titleFont } from '@/modules/config/fonts'
 
-export const ProductsInCart = () => {
+export const ProductsInCheckout = () => {
   const productsInCart = useCartStore((state) => state.cart)
   const loaded = useSyncExternalStore(
     () => () => {},

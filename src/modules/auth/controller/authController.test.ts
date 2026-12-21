@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { iAuthRepository } from '../infra/iAuthRepository'
+import type { iAuthRepository } from '../domain'
 
 // El controller importa el repositorio real (NextAuth + Prisma); se sustituye el barrel.
 vi.mock('../infra', () => ({ authRepository: {} }))

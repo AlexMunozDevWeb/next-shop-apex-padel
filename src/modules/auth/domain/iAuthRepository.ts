@@ -1,4 +1,4 @@
-import { AuthResult, LoginFormResult, RegisterResult } from '../domain'
+import type { AuthResult, LoginFormResult, RegisterResult } from '.'
 
 export interface iAuthRepository {
   login: (email: string, password: string) => Promise<AuthResult>

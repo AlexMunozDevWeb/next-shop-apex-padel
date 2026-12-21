@@ -2,7 +2,7 @@ import { prisma } from '@/modules/shared/lib/prisma'
 import { logger } from '@/modules/shared/lib/logger'
 import { isUniqueConstraintError } from '@/modules/shared/lib/prismaErrors'
 import { AppError, toErrorResult } from '@/modules/shared/domain'
-import { iProductRepository } from './iProductRepository'
+import type { iProductRepository } from '../domain'
 import { buildProductWithImages } from './productMapper'
 import { destroyImages, uploadImages } from './cloudinaryImages'
 

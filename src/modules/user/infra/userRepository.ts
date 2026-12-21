@@ -1,6 +1,6 @@
 import { prisma } from '@/modules/shared/lib/prisma'
 import { logger } from '@/modules/shared/lib/logger'
-import { iUserRepository } from './iUserRepository'
+import type { iUserRepository } from '../domain'
 
 export const userRepository: iUserRepository = {
   changeUserRole: async (userId, role) => {

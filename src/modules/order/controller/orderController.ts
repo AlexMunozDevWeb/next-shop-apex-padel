@@ -1,7 +1,7 @@
 import { parseAddress } from '@/modules/address/domain'
 import { canManageUsers } from '@/modules/user/domain'
 import type { SessionProvider } from '@/modules/user/domain'
-import type { iOrderRepository } from '../infra'
+import type { iOrderRepository } from '../domain'
 import {
   DEFAULT_ORDERS_PAGE_SIZE,
   normalizePage,

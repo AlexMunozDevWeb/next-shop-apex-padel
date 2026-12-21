@@ -1,7 +1,7 @@
 import { revalidatePath } from 'next/cache'
 import { canChangeRole, canManageUsers, isRole } from '../domain'
 import type { GetUsersQuery, SessionProvider, User } from '../domain'
-import type { iUserRepository } from '../infra'
+import type { iUserRepository } from '../domain'
 
 export type ChangeUserResult = { ok: false; message: string } | { ok: true }
 export type PaginatedUsersResult = { ok: false; message: string } | { ok: true; users: User[]; total: number }

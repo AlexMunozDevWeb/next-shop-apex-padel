@@ -4,7 +4,7 @@ import { logger } from '@/modules/shared/lib/logger'
 import { AuthError } from 'next-auth'
 import bcryptjs from 'bcryptjs'
 import { isUniqueConstraintError } from '@/modules/shared/lib/prismaErrors'
-import { iAuthRepository } from './iAuthRepository'
+import type { iAuthRepository } from '../domain'
 
 export const authRepository: iAuthRepository = {
   login: async (email, password) => {

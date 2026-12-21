@@ -4,9 +4,9 @@ import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { titleFont } from '@/modules/config/fonts'
 import { ProductMobileSlideshow, ProductSlideshow } from '@/modules/products/ui/components'
-import { getProductoBySlug } from '@/modules/products/controller/productActions'
+import { getProductBySlug } from '@/modules/products/controller/productActions'
 import { resolveImageUrl } from '@/modules/products/domain'
-import { AddToCart } from '../../../../modules/products/ui/components/product/AddToCart'
+import { AddToCart } from '@/modules/products/ui/components/product/AddToCart'
 import { IoArrowBackOutline, IoStar } from 'react-icons/io5'
 import Link from 'next/link'
 
@@ -18,7 +18,7 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const slug = (await params).slug
-  const product = await getProductoBySlug(slug)
+  const product = await getProductBySlug(slug)
 
   const image = product?.images?.[0] ? { url: resolveImageUrl(product.images[0]), alt: product.title } : undefined
 
@@ -35,7 +35,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ProductIdPage({ params }: Props) {
   const { slug } = await params
-  const product = await getProductoBySlug(slug)
+  const product = await getProductBySlug(slug)
 
   if (!product) {
     notFound()
